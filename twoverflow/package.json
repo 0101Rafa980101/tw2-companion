@@ -7,7 +7,7 @@
     "Relaxeaza (TW2Overflow, https://gitlab.com/relaxeaza/twoverflow)"
   ],
   "private": true,
-  "version": "2.4.0",
+  "version": "2.4.1",
   "license": "AGPL-3.0-only",
   "devDependencies": {
     "archiver": "^5.2.0",

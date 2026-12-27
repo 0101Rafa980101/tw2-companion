@@ -39,6 +39,14 @@ async function main () {
     ok('nobody at home: the attacker wins without losses', B.simulateAll([{axe: 100}], {}, {wall: 0}).attackerLoss === 0);
     const alone = B.simulateAll([{axe: 3000, ram: 200}], {spear: 6000}, {wall: 15}), twice = B.simulateAll([{axe: 3000, ram: 200}, {axe: 3000}], {spear: 3000}, {wall: 15});
     ok('strong wall holds, two waves clear', !alone.win && twice.win, JSON.stringify([alone, twice]));
+    const nearby = (left, sent, real) => Object.keys(real).every((k) => Math.abs(sent[k] - left[k] - real[k]) <= Math.max(2, real[k] * 0.03));
+    const real = [
+        [{axe: 5479, light_cavalry: 1919, mounted_archer: 1620, ram: 300, knight: 1}, {spear: 3000, sword: 3000, archer: 1327}, {wall: 20, luck: -7, morale: 63, faithAttack: 110, tribe: 4, grandmaster: true, attackWeapon: 'light_cavalry', attackWeaponLevel: 2}, {axe: 2929, light_cavalry: 579, mounted_archer: 781, ram: 161}, 7],
+        [{axe: 13469, light_cavalry: 1645, mounted_archer: 1021, knight: 1}, {spear: 2000, sword: 2000, axe: 4300, archer: 2000, light_cavalry: 45, mounted_archer: 1, ram: 300, catapult: 10, knight: 1}, {wall: 20, luck: 13, morale: 62, faithAttack: 110, tribe: 4, grandmaster: true, attackWeapon: 'axe', attackWeaponLevel: 2}, {axe: 3131, light_cavalry: 654, mounted_archer: 654}, 20]
+    ];
+    real.forEach(([a, d, o, losses, wall], i) => { const r = B.simulate(a, d, o); ok('real battle ' + (i + 1), r.win && r.wall === wall && nearby(r.attacker, a, losses), JSON.stringify([r.attacker, r.wall])); });
+    const third = B.simulate({axe: 2550, light_cavalry: 1124, mounted_archer: 200, ram: 224}, {axe: 37, heavy_cavalry: 4300}, {luck: 11, wall: 8}); ok('real battle 3', !third.win && third.wall === 2 && nearby(third.defender, {axe: 37, heavy_cavalry: 4300}, {axe: 9, heavy_cavalry: 1047}));
+    ok('weapon needs the paladin', JSON.stringify(B.simulate({axe: 3000}, {spear: 3000}, {attackWeapon: 'axe', attackWeaponLevel: 3})) === JSON.stringify(B.simulate({axe: 3000}, {spear: 3000}, {})));
     const hold = B.getResistance({spear: 2000, sword: 2000}, {wall: 10});
     ok('resistance is the exact limit', !B.simulate({axe: hold - Math.floor(hold * 0.015) * 5, ram: Math.floor(hold * 0.015)}, {spear: 2000, sword: 2000}, {wall: 10}).win, hold);
     ok('noble odds', JSON.stringify(B.getNobleOdds(100, 6).map((x) => Math.round(x * 100))) === '[0,0,1,84,100,100]');
@@ -63,6 +71,9 @@ async function main () {
     const soon = await L.mod.getPlan({coords: '520|500', date: L.mod.formatTime(Date.now() + 2 * 3600000), type: 'attack', units: L.mod.OFFENSIVE_UNITS}); ok('planner: late villages are not chosen', soon.find((r) => r.origin.id === 1).late && !soon.find((r) => r.origin.id === 1).use);
     ok('planner: errors', await fails(L.mod.getPlan({coords: '1', date, units: []})) === 'error_target' && await fails(L.mod.getPlan({coords: '521|1', date, units: []})) === 'error_target' && await fails(L.mod.getPlan({coords: '520|500', date: 'x', units: []})) === 'error_date' && await fails(L.mod.getPlan({coords: '520|500', date: '10:00:00 01/01/2020', units: []})) === 'error_past');
     await L.mod.schedule(rows); ok('planner: schedules once', L.added.length === 2 && await fails(L.mod.schedule(rows)) === 'error_none' && L.added[0][2] === date && L.added[0][6] === 'attack', L.added[0][2]);
+    { const attack = [{use: true, type: 'attack', kind: 'attack', units: {axe: 5000}}], home = {units: {spear: '2500', sword: '800'}, wall: '5', morale: '100'}, loss = (b) => L.mod.getBattle(attack, home, b).normal, plain = loss();
+        ok('planner: bonus of the attacker', [{attackPaladin: true, attackWeapon: 'axe', attackWeaponLevel: '3'}, {grandmaster: true}, {tribe: '10'}, {faithAttack: '110'}].every((b) => loss(b).attackerLoss < plain.attackerLoss), JSON.stringify(plain));
+        ok('planner: bonus of the defender', [{defensePaladin: true, defenseWeapon: 'spear', defenseWeaponLevel: '3'}, {night: true}, {faithDefense: '110'}].every((b) => loss(b).attackerLoss > plain.attackerLoss)); ok('planner: the rows stay as they are', !attack[0].units.knight && JSON.stringify(loss({})) === JSON.stringify(plain)); }
     ok('planner: battle forecast', L.mod.getBattle(rows, {units: {spear: '10'}, wall: '0', morale: '100'}).verdict === 'win' && L.mod.getBattle(rows, {units: {spear: '90000'}, wall: '20', morale: '100'}).verdict === 'lose');
     const train = {coords: '520|500', date, villageId: 1, nobles: 4, escort: {axe: '100', light_cavalry: '0'}, clear: true};
     rows = await L.mod.getNobleTrain(train);

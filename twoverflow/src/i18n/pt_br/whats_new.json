@@ -9,6 +9,7 @@
         "news": "Depois de cada atualização, esta janela mostra o que mudou.",
         "close": "Fechar",
         "plan_code": "Planeador: um código para atacarem ou apoiarem a dois, com chegada à mesma hora.",
-        "app": "Aplicação TW2 Companion: volta a ligar o que estava ligado, avisos no telemóvel, resumo diário e cópias das definições."
+        "app": "Aplicação TW2 Companion: volta a ligar o que estava ligado, avisos no telemóvel, resumo diário e cópias das definições.",
+        "battle_bonus": "Planeador: a previsão da batalha já conta com paladino, armas, fé, tribo, grão-mestre e noite."
     }
 }

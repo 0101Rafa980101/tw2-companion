@@ -41,13 +41,42 @@ define('two/battle', [], function () {
         return NAMES.reduce((sum, name) => sum + (army[name] || 0) * UNITS[name].food, 0);
     };
 
+    // bonus of the weapon of the paladin on each level: attack and defense.
+    const OFFENSIVE_WEAPON = [[0, 0], [0.1, 0.05], [0.2, 0.1], [0.3, 0.2]];
+    const DEFENSIVE_WEAPON = [[0, 0], [0.05, 0.1], [0.1, 0.2], [0.2, 0.3]];
+    const SIEGE_WEAPON = [[0, 0], [0.25, 0.05], [0.5, 0.1], [1, 0.2]];
+    const WEAPONS = {
+        spear: DEFENSIVE_WEAPON,
+        sword: DEFENSIVE_WEAPON,
+        axe: OFFENSIVE_WEAPON,
+        archer: DEFENSIVE_WEAPON,
+        light_cavalry: OFFENSIVE_WEAPON,
+        mounted_archer: OFFENSIVE_WEAPON,
+        heavy_cavalry: [[0, 0], [0.1, 0.1], [0.2, 0.2], [0.3, 0.3]],
+        ram: SIEGE_WEAPON,
+        catapult: SIEGE_WEAPON
+    };
+
+    /**
+     * The weapon only counts when the paladin is there.
+     */
+    const getWeaponBonus = function (army, weapon, level, side) {
+        // decided before the battle: it stays even if the paladin dies in the middle.
+        const active = army.knight > 0;
+
+        return function (name) {
+            return active && name === weapon && WEAPONS[name] ? 1 + WEAPONS[name][level || 0][side] : 1;
+        };
+    };
+
     const roundUp = (value) => Math.ceil(value * 100 - 1e-9) / 100;
     const getWallDefense = (level) => level > 0 ? Math.ceil(20 * Math.pow(1.2515, level - 1)) : 0;
 
     /**
      * @param {Object} attacker Units by name.
      * @param {Object} defender Units by name.
-     * @param {Object} options {wall, luck, morale, faithAttack, faithDefense}
+     * @param {Object} options {wall, luck, morale, faithAttack, faithDefense, grandmaster, tribe, night,
+     *     attackWeapon, attackWeaponLevel, defenseWeapon, defenseWeaponLevel}
      * @return {{win: Boolean, attacker: Object, defender: Object, wall: Number}} What is left.
      */
     const simulate = function (attacker, defender, options) {
@@ -56,7 +85,8 @@ define('two/battle', [], function () {
             luck: 0,
             morale: 100,
             faithAttack: 100,
-            faithDefense: 100
+            faithDefense: 100,
+            tribe: 0
         }, options);
 
         const a = {};
@@ -67,7 +97,11 @@ define('two/battle', [], function () {
             d[name] = defender[name] || 0;
         });
 
-        const attackBonus = roundUp(options.faithAttack / 100 * options.morale / 100 * (1 + options.luck / 100));
+        const attackWeapon = getWeaponBonus(a, options.attackWeapon, options.attackWeaponLevel, 0);
+        const defenseWeapon = getWeaponBonus(d, options.defenseWeapon, options.defenseWeaponLevel, 1);
+        const officers = (options.grandmaster ? 0.1 : 0) + options.tribe / 100;
+        const attackBonus = roundUp(options.faithAttack / 100 * options.morale / 100 * (1 + options.luck / 100) + officers);
+        const ramBonus = attackBonus * attackWeapon('ram');
         const siege = a.ram + a.catapult;
 
         // trebuchets hit the siege units before the battle.
@@ -85,10 +119,10 @@ define('two/battle', [], function () {
             const guard = getFood(d) + getWallDefense(wall);
             const ratio = Math.min(1, (getFood(a) - a.ram * UNITS.ram.food) / guard);
 
-            wall = Math.max(0, Math.round(wall - a.ram * ratio * attackBonus / (2 * WALL_RESISTANCE[wall])));
+            wall = Math.max(0, Math.round(wall - a.ram * ratio * ramBonus / (2 * WALL_RESISTANCE[wall])));
         }
 
-        const defenseBonus = roundUp(options.faithDefense / 100 * (1 + 0.05 * wall));
+        const defenseBonus = roundUp(options.faithDefense / 100 * (1 + 0.05 * wall) * (options.night ? 2 : 1));
         let base = getWallDefense(wall);
 
         // the defense is split between the groups of the attacker.
@@ -117,7 +151,7 @@ define('two/battle', [], function () {
                 group.amount += a[name];
 
                 if (name !== 'snob') {
-                    group.force += a[name] * UNITS[name].attack * (name === 'doppelganger' && superior ? 2 : 1);
+                    group.force += a[name] * UNITS[name].attack * attackWeapon(name) * (name === 'doppelganger' && superior ? 2 : 1);
                 }
             });
 
@@ -151,7 +185,7 @@ define('two/battle', [], function () {
 
             active.forEach(function (group) {
                 const force = army[group].force * attackBonus;
-                const defense = NAMES.reduce((sum, name) => sum + share[group][name] * UNITS[name].defense[group], 0) * defenseBonus + base;
+                const defense = NAMES.reduce((sum, name) => sum + share[group][name] * UNITS[name].defense[group] * defenseWeapon(name), 0) * defenseBonus + base;
                 const isInGroup = (name) => UNITS[name].group === group || group === host && UNITS[name].group === 'S';
 
                 if (force >= defense) {
@@ -180,7 +214,7 @@ define('two/battle', [], function () {
         }
 
         if (a.ram && wall) {
-            wall = Math.max(0, Math.round(wall - a.ram * attackBonus / (2 * WALL_RESISTANCE[wall])));
+            wall = Math.max(0, Math.round(wall - a.ram * ramBonus / (2 * WALL_RESISTANCE[wall])));
         }
 
         return {
@@ -291,6 +325,7 @@ define('two/battle', [], function () {
 
     return {
         UNITS: UNITS,
+        WEAPONS: Object.keys(WEAPONS),
         WORST_LUCK: WORST_LUCK,
         getFood: getFood,
         simulate: simulate,

@@ -56,6 +56,20 @@ define('two/attackPlanner/ui', [
             code: '',
             clear: true,
             loyalty: 100,
+            bonusOpen: false,
+            bonus: {
+                attackPaladin: false,
+                attackWeapon: '',
+                attackWeaponLevel: '1',
+                defensePaladin: false,
+                defenseWeapon: '',
+                defenseWeaponLevel: '1',
+                faithAttack: '100',
+                faithDefense: '100',
+                tribe: '0',
+                grandmaster: false,
+                night: false
+            },
             targetId: false,
             scout: false,
             defense: {
@@ -85,7 +99,7 @@ define('two/attackPlanner/ui', [
         });
 
         $scope.commanderRunning = commandQueue.isRunning();
-        $scope.battle = attackPlanner.getBattle($scope.selectedTab === 'nobles' ? form.train : form.rows, form.defense);
+        $scope.battle = attackPlanner.getBattle($scope.selectedTab === 'nobles' ? form.train : form.rows, form.defense, form.bonus);
         $scope.odds = battle.getNobleOdds(Math.max(1, Math.min(100, parseInt(form.loyalty, 10) || 100)), 6).map((odd) => Math.round(odd * 100));
     };
 
@@ -101,6 +115,7 @@ define('two/attackPlanner/ui', [
         $scope.form = form;
         $scope.unitList = attackPlanner.OFFENSIVE_UNITS.concat(DEFENSIVE_UNITS).filter((unit) => units[unit]);
         $scope.nobleVillages = attackPlanner.getNobleVillages();
+        $scope.weapons = battle.WEAPONS.filter((unit) => units[unit]);
         $scope.message = false;
 
         if (!$scope.nobleVillages.some((village) => village.id === form.villageId)) {

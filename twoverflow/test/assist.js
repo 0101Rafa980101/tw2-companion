@@ -15,7 +15,7 @@ function load (files, deps, globals = {}, store = {}, values = {}) {
     const define = (id, needs, fn) => { out[id] = fn(...needs.map((n) => { if (n in out) { return out[n]; } if (!(n in all)) { throw Error('dep ' + n); } return all[n]; })); };
     const g = {$rootScope: {loc: {ale: 'x'}, $on: (e, f) => { listeners[e] = f; }}, $filter: () => (k) => k, eventTypeProvider: EV, routeProvider: ROUTES, resourceService: {updateMaxStorage () {}}, setInterval () {}, setTimeout, clearTimeout, require: (n) => { if (!(n in all)) { throw Error(n); } return all[n]; }, ...globals};
     const names = Object.keys(g);
-    files.forEach((f) => new Function('define', ...names, fs.readFileSync(path.join(src, f), 'utf8').replace(/___overflow_version/g, '2.4.0'))(define, ...names.map((n) => g[n])));
+    files.forEach((f) => new Function('define', ...names, fs.readFileSync(path.join(src, f), 'utf8').replace(/___overflow_version/g, '2.4.1'))(define, ...names.map((n) => g[n])));
     return {out, listeners};
 }
 
@@ -101,7 +101,7 @@ async function main () {
 
     // ---- news
     const news = (store) => load(['whats_new/src/core.js'], {}, {}, store).out['two/whatsNew'];
-    const seen = {}; let N = news(seen); ok('news: shown after the update', N.hasNews()); N.setSeen(); ok('news: only once', !news(seen).hasNews() && seen.whats_new_seen === '2.4.0');
+    const seen = {}; let N = news(seen); ok('news: shown after the update', N.hasNews()); N.setSeen(); ok('news: only once', !news(seen).hasNews() && seen.whats_new_seen === '2.4.1');
     ok('news: older and newer versions', news({whats_new_seen: '2.2.9'}).hasNews() && !news({whats_new_seen: '2.10.0'}).hasNews());
     for (const l of ['en_us', 'pt_br', 'pt_pt']) { const t = JSON.parse(fs.readFileSync(path.join(src, '..', 'i18n', l, 'whats_new.json'), 'utf8')).whats_new; ok('news: texts in ' + l, N.getChanges().every((c) => c.items.every((i) => t[i]))); }
     console.log(failed ? failed + ' FAILED' : 'all ok'); process.exit(failed ? 1 : 0);

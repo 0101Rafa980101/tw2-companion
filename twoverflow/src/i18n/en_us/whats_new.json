@@ -9,6 +9,7 @@
         "news": "After each update this window shows what changed.",
         "close": "Close",
         "plan_code": "Planner: a code to attack or support together, arriving at the same time.",
-        "app": "TW2 Companion app: turns on again what was on, alerts on the phone, daily summary and backups of the settings."
+        "app": "TW2 Companion app: turns on again what was on, alerts on the phone, daily summary and backups of the settings.",
+        "battle_bonus": "Planner: the battle forecast now counts paladin, weapons, faith, tribe, grandmaster and night."
     }
 }

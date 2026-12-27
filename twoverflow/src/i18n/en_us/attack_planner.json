@@ -25,7 +25,7 @@
         "kind_clear": "Clear",
         "kind_noble": "Noble",
         "battle": "Do I win?",
-        "battle_hint": "Write the defense that you saw with spies. Doesn't count the paladin, faith or officers.",
+        "battle_hint": "Write the defense your scouts saw. Paladin, weapons, faith and officer are in More options.",
         "wall": "Wall",
         "morale": "Morale (%)",
         "verdict_win": "You win, even with bad luck.",
@@ -61,6 +61,19 @@
         "code_use": "Use code",
         "code_use_hint": "Paste the code you received and see when your villages have to leave.",
         "error_code": "That code is not right. Copy it again, complete.",
-        "error_world": "That code is from another world."
+        "error_world": "That code is from another world.",
+        "bonus_open": "More options: paladin, weapons, faith and officer",
+        "bonus_close": "Close options",
+        "your_side": "Attacker",
+        "their_side": "Defender",
+        "paladin": "Paladin",
+        "weapon": "Weapon:",
+        "weapon_level": "Weapon level",
+        "faith": "Faith",
+        "tribe": "Tribe bonus",
+        "grandmaster": "Grandmaster",
+        "grandmaster_hint": "10% more attack. Counts on every attack of this plan.",
+        "night": "Night bonus",
+        "bonus_hint": "Your paladin counts on the biggest attack. This only changes the forecast: it does not add the paladin or officers to the scheduled commands."
     }
 }

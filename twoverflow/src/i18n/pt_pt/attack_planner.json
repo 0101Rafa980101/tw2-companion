@@ -25,7 +25,7 @@
         "kind_clear": "Limpeza",
         "kind_noble": "Nobre",
         "battle": "Ganho este ataque?",
-        "battle_hint": "Escreve a defesa que viste com os espiões. Não conta com paladino, fé nem oficiais.",
+        "battle_hint": "Escreve a defesa que viste com os espiões. Paladino, armas, fé e oficial estão em Mais opções.",
         "wall": "Muralha",
         "morale": "Moral (%)",
         "verdict_win": "Ganhas, mesmo com azar.",
@@ -61,6 +61,19 @@
         "code_use": "Usar código",
         "code_use_hint": "Cola o código que recebeste e vê a que horas saem as tuas aldeias.",
         "error_code": "Esse código não está certo. Copia-o outra vez, inteiro.",
-        "error_world": "Esse código é de outro mundo."
+        "error_world": "Esse código é de outro mundo.",
+        "bonus_open": "Mais opções: paladino, armas, fé e oficial",
+        "bonus_close": "Fechar opções",
+        "your_side": "Quem ataca",
+        "their_side": "Quem defende",
+        "paladin": "Paladino",
+        "weapon": "Arma:",
+        "weapon_level": "Nível da arma",
+        "faith": "Fé",
+        "tribe": "Bónus da tribo",
+        "grandmaster": "Grão-mestre",
+        "grandmaster_hint": "Mais 10% de ataque. Conta em todos os ataques deste plano.",
+        "night": "Bónus noturno",
+        "bonus_hint": "O teu paladino conta no maior ataque. Isto só muda a previsão: não junta paladino nem oficiais aos comandos agendados."
     }
 }

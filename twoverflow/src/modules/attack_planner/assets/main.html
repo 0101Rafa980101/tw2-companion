@@ -150,6 +150,47 @@
                     <label>{{ 'wall' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.defense.wall"></label>
                     <label>{{ 'morale' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.defense.morale"></label>
                     </div>
+                    <p class="text-center"><a href="#" class="btn-border btn-orange small-button" ng-click="form.bonusOpen = !form.bonusOpen">{{ (form.bonusOpen ? 'bonus_close' : 'bonus_open') | i18n:loc.ale:'attack_planner' }}</a></p>
+                    <div class="bonus" ng-show="form.bonusOpen">
+                        <h6>{{ 'your_side' | i18n:loc.ale:'attack_planner' }}</h6>
+                        <div class="choices">
+                            <a href="#" class="btn-border small-button" ng-class="{'btn-green': form.bonus.attackPaladin, 'btn-orange': !form.bonus.attackPaladin}" ng-click="form.bonus.attackPaladin = !form.bonus.attackPaladin">{{ 'paladin' | i18n:loc.ale:'attack_planner' }}</a>
+                            <span ng-show="form.bonus.attackPaladin">
+                                <span class="unit-toggle" ng-repeat="unit in weapons" ng-class="{on: form.bonus.attackWeapon === unit}" ng-click="form.bonus.attackWeapon = form.bonus.attackWeapon === unit ? '' : unit"><span class="icon-34x34-unit-{{ unit }}" tooltip="" tooltip-content="{{ 'weapon' | i18n:loc.ale:'attack_planner' }} {{ unit | i18n:loc.ale:'unit_names' }}"></span></span>
+                            </span>
+                            <div class="level" ng-show="form.bonus.attackPaladin && form.bonus.attackWeapon">{{ 'weapon_level' | i18n:loc.ale:'attack_planner' }}
+                                <a href="#" class="btn-border small-button" ng-repeat="level in ['1', '2', '3']" ng-class="{'btn-green': form.bonus.attackWeaponLevel === level, 'btn-orange': form.bonus.attackWeaponLevel !== level}" ng-click="form.bonus.attackWeaponLevel = level">{{ level }}</a>
+                            </div>
+                        </div>
+                        <div class="choices">
+                            {{ 'faith' | i18n:loc.ale:'attack_planner' }}
+                            <a href="#" class="btn-border small-button" ng-repeat="faith in ['50', '100', '105', '110']" ng-class="{'btn-green': form.bonus.faithAttack === faith, 'btn-orange': form.bonus.faithAttack !== faith}" ng-click="form.bonus.faithAttack = faith">{{ faith }}%</a>
+                        </div>
+                        <div class="choices">
+                            <a href="#" class="btn-border small-button" ng-class="{'btn-green': form.bonus.grandmaster, 'btn-orange': !form.bonus.grandmaster}" ng-click="form.bonus.grandmaster = !form.bonus.grandmaster" tooltip="" tooltip-content="{{ 'grandmaster_hint' | i18n:loc.ale:'attack_planner' }}">{{ 'grandmaster' | i18n:loc.ale:'attack_planner' }}</a>
+                            <span>{{ 'tribe' | i18n:loc.ale:'attack_planner' }}
+                                <a href="#" class="btn-border small-button" ng-repeat="tribe in ['0', '2', '4', '6', '8', '10']" ng-class="{'btn-green': form.bonus.tribe === tribe, 'btn-orange': form.bonus.tribe !== tribe}" ng-click="form.bonus.tribe = tribe">{{ tribe }}%</a>
+                            </span>
+                        </div>
+                        <h6>{{ 'their_side' | i18n:loc.ale:'attack_planner' }}</h6>
+                        <div class="choices">
+                            <a href="#" class="btn-border small-button" ng-class="{'btn-green': form.bonus.defensePaladin, 'btn-orange': !form.bonus.defensePaladin}" ng-click="form.bonus.defensePaladin = !form.bonus.defensePaladin">{{ 'paladin' | i18n:loc.ale:'attack_planner' }}</a>
+                            <span ng-show="form.bonus.defensePaladin">
+                                <span class="unit-toggle" ng-repeat="unit in weapons" ng-class="{on: form.bonus.defenseWeapon === unit}" ng-click="form.bonus.defenseWeapon = form.bonus.defenseWeapon === unit ? '' : unit"><span class="icon-34x34-unit-{{ unit }}" tooltip="" tooltip-content="{{ 'weapon' | i18n:loc.ale:'attack_planner' }} {{ unit | i18n:loc.ale:'unit_names' }}"></span></span>
+                            </span>
+                            <div class="level" ng-show="form.bonus.defensePaladin && form.bonus.defenseWeapon">{{ 'weapon_level' | i18n:loc.ale:'attack_planner' }}
+                                <a href="#" class="btn-border small-button" ng-repeat="level in ['1', '2', '3']" ng-class="{'btn-green': form.bonus.defenseWeaponLevel === level, 'btn-orange': form.bonus.defenseWeaponLevel !== level}" ng-click="form.bonus.defenseWeaponLevel = level">{{ level }}</a>
+                            </div>
+                        </div>
+                        <div class="choices">
+                            {{ 'faith' | i18n:loc.ale:'attack_planner' }}
+                            <a href="#" class="btn-border small-button" ng-repeat="faith in ['50', '100', '105', '110']" ng-class="{'btn-green': form.bonus.faithDefense === faith, 'btn-orange': form.bonus.faithDefense !== faith}" ng-click="form.bonus.faithDefense = faith">{{ faith }}%</a>
+                        </div>
+                        <div class="choices">
+                            <a href="#" class="btn-border small-button" ng-class="{'btn-green': form.bonus.night, 'btn-orange': !form.bonus.night}" ng-click="form.bonus.night = !form.bonus.night">{{ 'night' | i18n:loc.ale:'attack_planner' }}</a>
+                        </div>
+                        <p class="hint">{{ 'bonus_hint' | i18n:loc.ale:'attack_planner' }}</p>
+                    </div>
                     <p class="verdict">
                         <span ng-class="{good: battle.verdict === 'win', maybe: battle.verdict === 'maybe', bad: battle.verdict === 'lose'}">{{ 'verdict_' + battle.verdict | i18n:loc.ale:'attack_planner' }}</span><br>
                         {{ 'your_loss' | i18n:loc.ale:'attack_planner' }} {{ battle.normal.attackerLoss }}% ({{ 'bad_luck' | i18n:loc.ale:'attack_planner' }}: {{ battle.worst.attackerLoss }}%) · {{ 'their_loss' | i18n:loc.ale:'attack_planner' }} {{ battle.normal.defenderLoss }}% · {{ 'wall' | i18n:loc.ale:'attack_planner' }} {{ battle.normal.wall }}

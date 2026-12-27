@@ -312,11 +312,14 @@ define('two/attackPlanner', [
     /**
      * @param {Array} rows
      * @param {Object} defense {units, wall, morale}
+     * @param {Object} bonus Paladins, weapons, officer, tribe, faith and night.
      * @return {Object} Result with the worst luck and with none.
      */
-    attackPlanner.getBattle = function (rows, defense) {
+    attackPlanner.getBattle = function (rows, defense, bonus) {
         const attacks = rows.filter((row) => (row.use || row.scheduled) && row.type === 'attack' && row.kind !== 'noble').map((row) => row.units);
         const units = {};
+        const extra = bonus || {};
+        const getNumber = (value, standard) => value === undefined ? standard : parseInt(value, 10);
 
         if (!attacks.length) {
             return false;
@@ -326,8 +329,30 @@ define('two/attackPlanner', [
             units[unit] = Math.max(0, parseInt(defense.units[unit], 10) || 0);
         }
 
+        if (extra.defensePaladin) {
+            units[UNIT_TYPES.KNIGHT] = Math.max(1, units[UNIT_TYPES.KNIGHT] || 0);
+        }
+
+        if (extra.attackPaladin) {
+            // there's only one weapon, so the paladin goes with the biggest attack.
+            const biggest = attacks.reduce((a, b) => battle.getFood(b) > battle.getFood(a) ? b : a);
+
+            attacks[attacks.indexOf(biggest)] = Object.assign({}, biggest, {
+                [UNIT_TYPES.KNIGHT]: 1
+            });
+        }
+
         const getResult = function (luck) {
             return battle.simulateAll(attacks, units, {
+                attackWeapon: extra.attackWeapon,
+                attackWeaponLevel: getNumber(extra.attackWeaponLevel, 0),
+                defenseWeapon: extra.defenseWeapon,
+                defenseWeaponLevel: getNumber(extra.defenseWeaponLevel, 0),
+                faithAttack: getNumber(extra.faithAttack, 100),
+                faithDefense: getNumber(extra.faithDefense, 100),
+                tribe: getNumber(extra.tribe, 0),
+                grandmaster: extra.grandmaster,
+                night: extra.night,
                 wall: Math.max(0, Math.min(20, parseInt(defense.wall, 10) || 0)),
                 morale: Math.max(1, Math.min(100, parseInt(defense.morale, 10) || 100)),
                 luck: luck
