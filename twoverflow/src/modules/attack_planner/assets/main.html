@@ -1,0 +1,172 @@
+<div id="two-attack-planner" class="win-content two-window">
+    <header class="win-head">
+        <h2>{{ 'planner' | i18n:loc.ale:'menu' }}</h2>
+        <ul class="list-btn">
+            <li><a href="#" class="size-34x34 btn-red icon-26x26-close" ng-click="closeWindow()"></a></li>
+        </ul>
+    </header>
+    <div class="win-main" scrollbar="">
+        <div class="tabs tabs-bg">
+            <div class="tabs-two-col">
+                <div class="tab" ng-click="selectTab('plan')" ng-class="{'tab-active': selectedTab == 'plan'}">
+                    <div class="tab-inner">
+                        <div ng-class="{'box-border-light': selectedTab === 'plan'}">
+                            <a href="#" ng-class="{'btn-icon btn-orange': selectedTab !== 'plan'}">{{ 'tab_plan' | i18n:loc.ale:'attack_planner' }}</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab" ng-click="selectTab('nobles')" ng-class="{'tab-active': selectedTab == 'nobles'}">
+                    <div class="tab-inner">
+                        <div ng-class="{'box-border-light': selectedTab === 'nobles'}">
+                            <a href="#" ng-class="{'btn-icon btn-orange': selectedTab !== 'nobles'}">{{ 'tab_nobles' | i18n:loc.ale:'attack_planner' }}</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="box-paper footer">
+            <div class="scroll-wrap">
+                <div class="fields">
+                    <label>{{ 'coords' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.coords"></label>
+                    <label>{{ 'date' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.date"></label>
+                </div>
+                <div class="fields plan-code">
+                    <label>{{ 'code' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.code" onfocus="this.select()"></label>
+                    <a href="#" class="btn-border btn-orange small-button" ng-click="shareCode()" tooltip="" tooltip-content="{{ 'code_share_hint' | i18n:loc.ale:'attack_planner' }}">{{ 'code_share' | i18n:loc.ale:'attack_planner' }}</a>
+                    <a href="#" class="btn-border btn-orange small-button" ng-click="useCode()" tooltip="" tooltip-content="{{ 'code_use_hint' | i18n:loc.ale:'attack_planner' }}">{{ 'code_use' | i18n:loc.ale:'attack_planner' }}</a>
+                </div>
+                <div ng-show="selectedTab === 'plan'">
+                    <p class="intro">{{ 'plan_intro' | i18n:loc.ale:'attack_planner' }}</p>
+                    <div class="choices">
+                        <a href="#" class="btn-border small-button" ng-class="{'btn-green': form.type === 'attack', 'btn-orange': form.type !== 'attack'}" ng-click="setType('attack')">{{ 'attack' | i18n:loc.ale:'common' }}</a>
+                        <a href="#" class="btn-border small-button" ng-class="{'btn-green': form.type === 'support', 'btn-orange': form.type !== 'support'}" ng-click="setType('support')">{{ 'support' | i18n:loc.ale:'common' }}</a>
+                        <span class="unit-toggle" ng-repeat="unit in unitList" ng-class="{on: form.units[unit]}" ng-click="toggleUnit(unit)"><span class="icon-34x34-unit-{{ unit }}" tooltip="" tooltip-content="{{ unit | i18n:loc.ale:'unit_names' }}"></span></span>
+                    </div>
+                </div>
+                <div ng-show="selectedTab === 'nobles'">
+                    <p class="intro">{{ 'nobles_intro' | i18n:loc.ale:'attack_planner' }}</p>
+                    <p class="bad" ng-show="!nobleVillages.length">{{ 'no_nobles' | i18n:loc.ale:'attack_planner' }}</p>
+                    <div class="choices" ng-show="nobleVillages.length">
+                        <a href="#" class="btn-border small-button" ng-repeat="village in nobleVillages" ng-class="{'btn-green': form.villageId === village.id, 'btn-orange': form.villageId !== village.id}" ng-click="form.villageId = village.id">{{ village.name }} ({{ village.nobles }})</a>
+                    </div>
+                    <div class="fields">
+                    <label>{{ 'nobles' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.nobles"></label>
+                    <label>{{ 'escort_axe' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.escort.axe"></label>
+                    <label>{{ 'escort_lc' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.escort.light_cavalry"></label>
+                    <label>{{ 'loyalty' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.loyalty"></label>
+                    </div>
+                    <p class="hint">{{ 'odds' | i18n:loc.ale:'attack_planner' }} <span ng-repeat="odd in odds track by $index" ng-show="odd > 0"><b>{{ $index + 1 }}</b>: {{ odd }}% &nbsp;</span></p>
+                </div>
+                    <table class="tbl-border-light tbl-content tbl-medium-height">
+                        <colgroup>
+                            <col>
+                            <col width="200px">
+                            <col width="60px">
+                        </colgroup>
+                        <tr>
+                            <td><span class="ff-cell-fix">{{ 'group' | i18n:loc.ale:'attack_planner' }}</span></td>
+                            <td colspan="2"><div select="" list="groups" selected="settings[SETTINGS.GROUP]" drop-down="true"></div></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'count_away' | i18n:loc.ale:'attack_planner' }}</span></td>
+                            <td><div switch-slider="" enabled="true" border="true" value="settings[SETTINGS.COUNT_AWAY]" vertical="false" size="'56x28'"></div></td>
+                        </tr>
+                        <tr ng-show="selectedTab === 'nobles'">
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'clear' | i18n:loc.ale:'attack_planner' }}</span></td>
+                            <td><div switch-slider="" enabled="true" border="true" value="form.clear" vertical="false" size="'56x28'"></div></td>
+                        </tr>
+                        <tr ng-show="selectedTab === 'nobles'">
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'clear_gap' | i18n:loc.ale:'attack_planner' }}</span></td>
+                            <td class="cell-bottom"><input type="text" class="fit textfield-border text-center" ng-model="settings[SETTINGS.CLEAR_GAP]"></td>
+                        </tr>
+                        <tr ng-show="selectedTab === 'nobles'">
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'noble_interval' | i18n:loc.ale:'attack_planner' }}</span></td>
+                            <td class="cell-bottom"><input type="text" class="fit textfield-border text-center" ng-model="settings[SETTINGS.NOBLE_INTERVAL]"></td>
+                        </tr>
+                    </table>
+                <p class="bad message" ng-show="message">{{ message | i18n:loc.ale:'attack_planner' }}</p>
+                <div ng-show="selectedTab === 'plan'">
+                    <table class="tbl-border-light tbl-content tbl-medium-height header-center" ng-show="form.rows.length">
+                        <thead>
+                            <tr>
+                                <th width="34px"></th>
+                                <th>{{ 'village' | i18n:loc.ale:'common' }}</th>
+                                <th>{{ 'troops' | i18n:loc.ale:'attack_planner' }}</th>
+                                <th>{{ 'leave' | i18n:loc.ale:'attack_planner' }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr ng-repeat="row in form.rows" ng-class="{late: row.late && !row.scheduled}">
+                                <td class="text-center"><input type="checkbox" ng-model="row.use" ng-disabled="row.late || row.scheduled"></td>
+                                <td><b>{{ row.origin.name }}</b><br><span ng-show="row.kind === 'clear' || row.kind === 'noble'">{{ 'kind_' + row.kind | i18n:loc.ale:'attack_planner' }}</span></td>
+                                <td class="units"><span ng-repeat="(unit, amount) in row.units"><span class="icon-20x20-unit-{{ unit }}"></span>{{ amount | number }}</span></td>
+                                <td class="text-center">{{ row.sendDate }}<br>
+                                    <span class="good" ng-show="row.scheduled">{{ 'scheduled' | i18n:loc.ale:'attack_planner' }}</span>
+                                    <span ng-show="!row.scheduled && !row.late">{{ 'in' | i18n:loc.ale:'attack_planner' }} {{ row.eta }}</span>
+                                    <span class="bad" ng-show="!row.scheduled && row.late">{{ 'late' | i18n:loc.ale:'attack_planner' }}</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div ng-show="selectedTab === 'nobles'">
+                    <table class="tbl-border-light tbl-content tbl-medium-height header-center" ng-show="form.train.length">
+                        <thead>
+                            <tr>
+                                <th width="34px"></th>
+                                <th>{{ 'village' | i18n:loc.ale:'common' }}</th>
+                                <th>{{ 'troops' | i18n:loc.ale:'attack_planner' }}</th>
+                                <th>{{ 'leave' | i18n:loc.ale:'attack_planner' }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr ng-repeat="row in form.train" ng-class="{late: row.late && !row.scheduled}">
+                                <td class="text-center"><input type="checkbox" ng-model="row.use" ng-disabled="row.late || row.scheduled"></td>
+                                <td><b>{{ row.origin.name }}</b><br><span ng-show="row.kind === 'clear' || row.kind === 'noble'">{{ 'kind_' + row.kind | i18n:loc.ale:'attack_planner' }}</span></td>
+                                <td class="units"><span ng-repeat="(unit, amount) in row.units"><span class="icon-20x20-unit-{{ unit }}"></span>{{ amount | number }}</span></td>
+                                <td class="text-center">{{ row.sendDate }}<br>
+                                    <span class="good" ng-show="row.scheduled">{{ 'scheduled' | i18n:loc.ale:'attack_planner' }}</span>
+                                    <span ng-show="!row.scheduled && !row.late">{{ 'in' | i18n:loc.ale:'attack_planner' }} {{ row.eta }}</span>
+                                    <span class="bad" ng-show="!row.scheduled && row.late">{{ 'late' | i18n:loc.ale:'attack_planner' }}</span>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div ng-show="battle">
+                    <h5 class="twx-section">{{ 'battle' | i18n:loc.ale:'attack_planner' }}</h5>
+                    <p class="hint">{{ 'battle_hint' | i18n:loc.ale:'attack_planner' }}</p>
+                    <p class="scout">
+                        <span ng-show="form.scout.loading">{{ 'scout_loading' | i18n:loc.ale:'attack_planner' }}</span>
+                        <span ng-show="form.scout.empty">{{ 'scout_empty' | i18n:loc.ale:'attack_planner' }}</span>
+                        <span ng-show="form.scout.error">{{ 'scout_error' | i18n:loc.ale:'attack_planner' }}</span>
+                        <span class="good" ng-show="form.scout.unitsDay">{{ 'scout_units' | i18n:loc.ale:'attack_planner' }} {{ form.scout.unitsDay }}. </span>
+                        <span class="good" ng-show="form.scout.wallDay">{{ 'scout_wall' | i18n:loc.ale:'attack_planner' }} {{ form.scout.wallDay }}. </span>
+                        <span class="bad" ng-show="form.scout.away">{{ 'scout_away' | i18n:loc.ale:'attack_planner' }} {{ form.scout.away | number }}. </span>
+                        <a href="#" class="btn-border btn-orange small-button" ng-show="form.targetId && !form.scout.loading" ng-click="loadScout()">{{ 'scout_load' | i18n:loc.ale:'attack_planner' }}</a>
+                    </p>
+                    <div class="fields">
+                        <label ng-repeat="unit in defenseList">{{ unit | i18n:loc.ale:'unit_names' }}<input type="text" class="textfield-border text-center" ng-model="form.defense.units[unit]"></label>
+                    <label>{{ 'wall' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.defense.wall"></label>
+                    <label>{{ 'morale' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.defense.morale"></label>
+                    </div>
+                    <p class="verdict">
+                        <span ng-class="{good: battle.verdict === 'win', maybe: battle.verdict === 'maybe', bad: battle.verdict === 'lose'}">{{ 'verdict_' + battle.verdict | i18n:loc.ale:'attack_planner' }}</span><br>
+                        {{ 'your_loss' | i18n:loc.ale:'attack_planner' }} {{ battle.normal.attackerLoss }}% ({{ 'bad_luck' | i18n:loc.ale:'attack_planner' }}: {{ battle.worst.attackerLoss }}%) · {{ 'their_loss' | i18n:loc.ale:'attack_planner' }} {{ battle.normal.defenderLoss }}% · {{ 'wall' | i18n:loc.ale:'attack_planner' }} {{ battle.normal.wall }}
+                    </p>
+                </div>
+                <p class="intro" ng-show="!commanderRunning && (form.rows.length || form.train.length)">{{ 'commander_off' | i18n:loc.ale:'attack_planner' }} <a href="#" class="btn-border btn-green small-button" ng-click="startCommander()">{{ 'commander_start' | i18n:loc.ale:'attack_planner' }}</a></p>
+            </div>
+        </div>
+    </div>
+    <footer class="win-foot">
+        <ul class="list-btn list-center">
+            <li>
+                <a href="#" class="btn-border btn-green" ng-click="calculate()">{{ 'calculate' | i18n:loc.ale:'attack_planner' }}</a>
+            </li>
+            <li ng-show="selectedTab === 'plan' ? form.rows.length : form.train.length">
+                <a href="#" class="btn-border btn-orange" ng-click="schedule()">{{ 'schedule' | i18n:loc.ale:'attack_planner' }}</a>
+            </li>
+        </ul>
+    </footer>
+</div>

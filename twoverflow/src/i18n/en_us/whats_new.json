@@ -1,0 +1,14 @@
+{
+    "whats_new": {
+        "version": "Version",
+        "now": "What to do now: the most urgent things of all villages in a single list.",
+        "scout": "Planner: the defense of the target is filled with your last spy reports.",
+        "farm_losses": "Farm: villages where you lose troops are avoided for some time.",
+        "farm_yield": "Targets: how much each village really gives you per hour.",
+        "limits": "Limits: working hours, attacks per hour and automatic stop after several errors.",
+        "news": "After each update this window shows what changed.",
+        "close": "Close",
+        "plan_code": "Planner: a code to attack or support together, arriving at the same time.",
+        "app": "TW2 Companion app: turns on again what was on, alerts on the phone, daily summary and backups of the settings."
+    }
+}

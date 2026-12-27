@@ -1,0 +1,16 @@
+{
+    "safe_troops": {
+        "intro": "Before an attack arrives, the troops leave as support to another village of yours. Right after the attack, the order is canceled and they come back.",
+        "group": "Villages to protect (required)",
+        "lead": "Leave before the attack (seconds)",
+        "keep_defense": "The defensive troops stay to defend",
+        "hint": "Needs at least two villages. Keep the tab of the game visible: the browser slows down hidden tabs. If the attacks last longer than the time that the game gives to cancel, the troops stay in the other village.",
+        "no_logs": "Nothing happened yet.",
+        "group_first": "Choose the group of villages to protect first.",
+        "log_out": "Troops left to",
+        "log_back": "Troops coming back from",
+        "log_stays": "Troops stay safe in",
+        "log_failed": "The game didn't send the troops to",
+        "log_no_refuge": "No other village to go to"
+    }
+}

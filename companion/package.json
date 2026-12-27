@@ -1,0 +1,64 @@
+{
+  "name": "tw2-companion",
+  "version": "0.8.1",
+  "updateUrl": "https://github.com/0101Rafa980101/tw2-companion/releases/latest/download",
+  "private": true,
+  "description": "Companheiro de planeamento para Tribal Wars 2",
+  "author": "TW2 Companion",
+  "license": "AGPL-3.0-only",
+  "main": "dist-electron/main.js",
+  "scripts": {
+    "dev": "tsc -p tsconfig.electron.json && concurrently -k \"vite\" \"wait-on tcp:127.0.0.1:5173 && cross-env VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.electron.json --noEmit",
+    "test": "vitest run",
+    "sync": "node scripts/sync-estratega.mjs",
+    "build:app": "npm run sync && npm run typecheck && tsc -p tsconfig.electron.json && vite build",
+    "start": "npm run build:app && electron .",
+    "build": "npm run build:app && npm test && electron-builder --publish never"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.4.0",
+    "concurrently": "^10.1.0",
+    "cross-env": "^10.1.0",
+    "electron": "^45.8.2",
+    "electron-builder": "^26.18.0",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "typescript": "^5.9.3",
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2",
+    "wait-on": "^9.5.1"
+  },
+  "build": {
+    "appId": "app.tw2companion",
+    "productName": "TW2 Companion",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "dist-electron/**/*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/coroa.ico",
+        "to": "coroa.ico"
+      }
+    ],
+    "win": {
+      "target": [
+        "nsis"
+      ]
+    },
+    "nsis": {
+      "guid": "f20f5085-b61a-5b3c-9f07-95ff17d0fd16",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    }
+  }
+}

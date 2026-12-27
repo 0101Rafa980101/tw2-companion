@@ -1,0 +1,15 @@
+{
+    "limits": {
+        "intro": "Rules for everything that plays for you. The alerts, the safe troops and the scheduled commands always work.",
+        "hours": "Work only at certain hours",
+        "start_hour": "Starts at (hour of your computer)",
+        "end_hour": "Stops at (hour of your computer)",
+        "attacks": "Farm: maximum attacks per hour (0 = without limit)",
+        "errors": "Stop a module after this many refused orders (0 = never)",
+        "attacks_now": "Farm attacks in the last hour:",
+        "hint": "The errors count when the game refuses them within 10 minutes. These limits avoid damage, they don't take away the risk of a ban.",
+        "paused_until": "On pause until",
+        "stopped_errors": "stopped, the game refused several orders",
+        "save": "Save"
+    }
+}

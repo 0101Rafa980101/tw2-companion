@@ -1,0 +1,35 @@
+<div id="two-settings-backup" class="win-content two-window">
+    <header class="win-head">
+        <h2>{{ 'backup' | i18n:loc.ale:'menu' }}</h2>
+        <ul class="list-btn">
+            <li><a href="#" class="size-34x34 btn-red icon-26x26-close" ng-click="closeWindow()"></a></li>
+        </ul>
+    </header>
+    <div class="win-main" scrollbar="">
+        <div class="box-paper footer">
+            <div class="scroll-wrap">
+                <h5 class="twx-section">{{ 'save_title' | i18n:loc.ale:'settings_backup' }}</h5>
+                <p class="intro">{{ 'save_intro' | i18n:loc.ale:'settings_backup' }}</p>
+                <div class="choices">
+                    <a href="#" class="btn-border btn-green small-button" ng-click="save()">{{ 'save_file' | i18n:loc.ale:'settings_backup' }}</a>
+                    <a href="#" class="btn-border btn-orange small-button" ng-click="copy()">{{ 'copy' | i18n:loc.ale:'settings_backup' }}</a>
+                </div>
+                <h5 class="twx-section">{{ 'open_title' | i18n:loc.ale:'settings_backup' }}</h5>
+                <p class="intro">{{ 'open_intro' | i18n:loc.ale:'settings_backup' }}</p>
+                <div class="choices">
+                    <a href="#" class="btn-border btn-orange small-button" ng-click="open()">{{ 'open_file' | i18n:loc.ale:'settings_backup' }}</a>
+                </div>
+                <textarea class="textfield-border" ng-model="form.text" placeholder="{{ 'paste' | i18n:loc.ale:'settings_backup' }}"></textarea>
+                <p class="bad message" ng-show="error">{{ error | i18n:loc.ale:'settings_backup' }}</p>
+                <p class="good message" ng-show="result">{{ 'applied' | i18n:loc.ale:'settings_backup' }} {{ result.applied }} · {{ 'skipped' | i18n:loc.ale:'settings_backup' }} {{ result.skipped }}<br><span ng-show="!result.sameWorld">{{ 'other_world' | i18n:loc.ale:'settings_backup' }}</span></p>
+            </div>
+        </div>
+    </div>
+    <footer class="win-foot">
+        <ul class="list-btn list-center">
+            <li ng-show="form.text">
+                <a href="#" class="btn-border btn-green" ng-click="restore()">{{ 'restore' | i18n:loc.ale:'settings_backup' }}</a>
+            </li>
+        </ul>
+    </footer>
+</div>

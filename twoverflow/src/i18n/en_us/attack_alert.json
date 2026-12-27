@@ -1,0 +1,25 @@
+{
+    "attack_alert": {
+        "incoming": "Attacks on the way",
+        "no_attacks": "No attacks on the way.",
+        "stopped": "Press start to watch the attacks.",
+        "hint": "Click an attack to see who can help. In red: possible noble. The unit is guessed by the travel time, an effect of the attacker can change it.",
+        "sound": "Play a sound",
+        "volume": "Volume",
+        "notification": "Show a notification of the browser",
+        "nobles_only": "Only alert possible nobles",
+        "test": "Test alert",
+        "alert_noble": "POSSIBLE NOBLE on the way",
+        "alert_one": "Attack on the way",
+        "alert_many": "attacks on the way",
+        "alert_test": "Test alert",
+        "alert_test_body": "The alerts are working.",
+        "alone": "Alone,",
+        "together": "With all the help,",
+        "holds": "the village holds an attack of (provisions)",
+        "wall": "wall",
+        "no_help": "No village has troops that arrive in time.",
+        "leave_in": "has to leave in",
+        "defense_hint": "Only counts your troops, without faith, officers or the paladin. Simulated against attacks of axes, light cavalry and mounted archers."
+    }
+}

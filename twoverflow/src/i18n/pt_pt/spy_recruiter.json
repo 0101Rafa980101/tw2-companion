@@ -1,0 +1,10 @@
+{
+    "spy_recruiter": {
+        "enabled_groups": "Recrutar espiões só nas aldeias do grupo",
+        "preserve_wood": "Madeira a guardar em cada aldeia",
+        "preserve_clay": "Argila a guardar em cada aldeia",
+        "preserve_iron": "Ferro a guardar em cada aldeia",
+        "check_interval": "Intervalo: recrutar espiões a cada",
+        "recruit_single_spy": "Recrutar só um espião de cada vez"
+    }
+}

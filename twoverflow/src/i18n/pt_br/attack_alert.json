@@ -1,0 +1,25 @@
+{
+    "attack_alert": {
+        "incoming": "Ataques a caminho",
+        "no_attacks": "Não há ataques a caminho.",
+        "stopped": "Carrega em iniciar para vigiar os ataques.",
+        "hint": "Clica num ataque para ver quem pode ajudar. A vermelho: possível nobre. A unidade é calculada pelo tempo de viagem, e um bónus de quem ataca pode enganar.",
+        "sound": "Tocar um som",
+        "volume": "Volume",
+        "notification": "Mostrar uma notificação do navegador",
+        "nobles_only": "Avisar só de possíveis nobres",
+        "test": "Testar aviso",
+        "alert_noble": "POSSÍVEL NOBRE a caminho",
+        "alert_one": "Ataque a caminho",
+        "alert_many": "ataques a caminho",
+        "alert_test": "Aviso de teste",
+        "alert_test_body": "Os avisos estão a funcionar.",
+        "alone": "Sozinha,",
+        "together": "Com toda a ajuda,",
+        "holds": "a aldeia aguenta um ataque de (provisões)",
+        "wall": "muralha",
+        "no_help": "Nenhuma aldeia tem tropas que cheguem a tempo.",
+        "leave_in": "tem de sair em",
+        "defense_hint": "Conta só com as tuas tropas, sem fé, oficiais nem paladino. Simulado contra ataques de vikings, cavalaria leve e arqueiros montados."
+    }
+}

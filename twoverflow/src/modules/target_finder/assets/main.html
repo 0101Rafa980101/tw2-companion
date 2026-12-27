@@ -1,0 +1,95 @@
+<div id="two-target-finder" class="win-content two-window">
+    <header class="win-head">
+        <h2>{{ 'targets' | i18n:loc.ale:'menu' }}</h2>
+        <ul class="list-btn">
+            <li><a href="#" class="size-34x34 btn-red icon-26x26-close" ng-click="closeWindow()"></a></li>
+        </ul>
+    </header>
+    <div class="win-main" scrollbar="">
+        <div class="tabs tabs-bg">
+            <div class="tabs-two-col">
+                <div class="tab" ng-click="selectTab('farm')" ng-class="{'tab-active': selectedTab == 'farm'}">
+                    <div class="tab-inner">
+                        <div ng-class="{'box-border-light': selectedTab === 'farm'}">
+                            <a href="#" ng-class="{'btn-icon btn-orange': selectedTab !== 'farm'}">{{ 'tab_farm' | i18n:loc.ale:'target_finder' }}</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab" ng-click="selectTab('conquer')" ng-class="{'tab-active': selectedTab == 'conquer'}">
+                    <div class="tab-inner">
+                        <div ng-class="{'box-border-light': selectedTab === 'conquer'}">
+                            <a href="#" ng-class="{'btn-icon btn-orange': selectedTab !== 'conquer'}">{{ 'tab_conquer' | i18n:loc.ale:'target_finder' }}</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="box-paper footer">
+            <div class="scroll-wrap">
+                <div ng-show="selectedTab === 'farm'">
+                    <p class="intro">{{ 'farm_intro' | i18n:loc.ale:'target_finder' }}</p>
+                    <p class="text-center" ng-show="farm && !farm.length">{{ 'no_farm' | i18n:loc.ale:'target_finder' }}</p>
+                    <table class="tbl-border-light tbl-content tbl-medium-height header-center" ng-show="farm.length">
+                        <thead><tr><th width="90px">{{ 'coords' | i18n:loc.ale:'target_finder' }}</th><th>{{ 'nearest' | i18n:loc.ale:'target_finder' }}</th><th width="90px">{{ 'distance' | i18n:loc.ale:'target_finder' }}</th><th width="90px">{{ 'per_hour' | i18n:loc.ale:'target_finder' }}</th><th width="90px">{{ 'production' | i18n:loc.ale:'target_finder' }}</th><th width="80px">{{ 'attacks' | i18n:loc.ale:'target_finder' }}</th><th width="130px">{{ 'losses' | i18n:loc.ale:'target_finder' }}</th></tr></thead>
+                        <tbody>
+                            <tr ng-repeat="target in farm | limitTo:60">
+                                <td class="text-center"><a href="#" class="coords" ng-click="jumpToVillage(target.x, target.y)">{{ target.x }}|{{ target.y }}</a></td>
+                                <td><span class="ff-cell-fix">{{ target.nearest }}</span></td>
+                                <td class="text-center">{{ target.distance | number:1 }}</td>
+                                <td class="text-center"><b ng-show="target.perHour !== false">≈ {{ target.perHour | number }}</b><span ng-show="target.perHour === false">—</span></td>
+                                <td class="text-center">≈ {{ target.production | number }}</td>
+                                <td class="text-center">{{ target.reports }}</td>
+                                <td class="text-center"><span ng-class="{bad: target.losses}">{{ target.losses }}</span><div class="avoid" ng-show="target.avoidDay">{{ 'avoid_until' | i18n:loc.ale:'target_finder' }} {{ target.avoidDay }}<br><a href="#" class="coords" ng-click="allow(target)">{{ 'allow' | i18n:loc.ale:'target_finder' }}</a></div></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div ng-show="selectedTab === 'conquer'">
+                    <p class="intro">{{ 'conquer_intro' | i18n:loc.ale:'target_finder' }}</p>
+                    <table class="tbl-border-light tbl-content tbl-medium-height">
+                        <colgroup>
+                            <col>
+                            <col width="200px">
+                            <col width="60px">
+                        </colgroup>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'max_distance' | i18n:loc.ale:'target_finder' }}</span></td>
+                            <td class="cell-bottom"><input type="text" class="fit textfield-border text-center" ng-model="settings[SETTINGS.MAX_DISTANCE]"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'min_points' | i18n:loc.ale:'target_finder' }}</span></td>
+                            <td class="cell-bottom"><input type="text" class="fit textfield-border text-center" ng-model="settings[SETTINGS.MIN_POINTS]"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'players' | i18n:loc.ale:'target_finder' }}</span></td>
+                            <td><div switch-slider="" enabled="true" border="true" value="settings[SETTINGS.PLAYERS]" vertical="false" size="'56x28'"></div></td>
+                        </tr>
+                    </table>
+                    <p class="text-center" ng-show="conquer && !conquer.length">{{ 'no_conquer' | i18n:loc.ale:'target_finder' }}</p>
+                    <table class="tbl-border-light tbl-content tbl-medium-height header-center" ng-show="conquer.length">
+                        <thead><tr><th width="80px">{{ 'coords' | i18n:loc.ale:'target_finder' }}</th><th>{{ 'village' | i18n:loc.ale:'common' }}</th><th width="80px">{{ 'points' | i18n:loc.ale:'common' }}</th><th width="80px">{{ 'distance' | i18n:loc.ale:'target_finder' }}</th><th width="150px">{{ 'nearest' | i18n:loc.ale:'target_finder' }}</th><th width="90px"></th></tr></thead>
+                        <tbody>
+                            <tr ng-repeat="target in conquer">
+                                <td class="text-center"><a href="#" class="coords" ng-click="jumpToVillage(target.x, target.y)">{{ target.x }}|{{ target.y }}</a></td>
+                                <td><span class="ff-cell-fix">{{ target.name }}<span ng-show="target.player"> — {{ target.player }}</span></span></td>
+                                <td class="text-center">{{ target.points | number }}</td>
+                                <td class="text-center">{{ target.distance | number:1 }}</td>
+                                <td><span class="ff-cell-fix">{{ target.nearest }}</span></td>
+                                <td class="text-center"><a href="#" class="btn-border btn-orange small-button" ng-click="plan(target)">{{ 'plan' | i18n:loc.ale:'target_finder' }}</a></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="hint">{{ 'odds' | i18n:loc.ale:'target_finder' }} <span ng-repeat="odd in odds track by $index" ng-show="odd > 0"><b>{{ $index + 1 }}</b>: {{ odd }}% &nbsp;</span></p>
+                </div>
+                <p class="text-center" ng-show="loading">{{ 'loading' | i18n:loc.ale:'target_finder' }}</p>
+            </div>
+        </div>
+    </div>
+    <footer class="win-foot">
+        <ul class="list-btn list-center">
+            <li ng-show="selectedTab === 'conquer'">
+                <a href="#" class="btn-border btn-green" ng-click="search()">{{ 'search' | i18n:loc.ale:'target_finder' }}</a>
+            </li>
+        </ul>
+    </footer>
+</div>

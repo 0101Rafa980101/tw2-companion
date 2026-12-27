@@ -1,0 +1,26 @@
+{
+    "target_finder": {
+        "tab_farm": "Alvos do Farm",
+        "tab_conquer": "Para conquistar",
+        "farm_intro": "Aldeias que o Farm atacou nos últimos 7 dias. As que te rendem mais ficam em cima. O que rende por hora é uma estimativa e conta a partir da versão 2.3.0.",
+        "no_farm": "O Farm ainda não tem ataques registados.",
+        "coords": "Posição",
+        "nearest": "Aldeia mais perto",
+        "distance": "Distância",
+        "production": "Parece ter / hora",
+        "attacks": "Relatórios",
+        "losses": "Com perdas",
+        "conquer_intro": "Aldeias bárbaras perto das tuas. As que têm muitos pontos e ficam perto aparecem em cima.",
+        "max_distance": "Distância máxima (campos)",
+        "min_points": "Pontos mínimos",
+        "players": "Incluir aldeias de jogadores (nunca da tua tribo)",
+        "no_conquer": "Nenhuma aldeia encontrada com estes filtros.",
+        "plan": "Planear",
+        "odds": "Probabilidade de conquistar com a lealdade cheia, por número de nobres:",
+        "loading": "A carregar o mapa...",
+        "search": "Procurar",
+        "per_hour": "Rende / hora",
+        "avoid_until": "evitada até",
+        "allow": "Voltar a atacar"
+    }
+}

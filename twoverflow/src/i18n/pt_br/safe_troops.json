@@ -1,0 +1,16 @@
+{
+    "safe_troops": {
+        "intro": "Antes de um ataque chegar, as tropas saem como apoio para outra aldeia tua. Logo a seguir ao ataque, a ordem é cancelada e elas voltam.",
+        "group": "Aldeias a proteger (obrigatório)",
+        "lead": "Sair antes do ataque (segundos)",
+        "keep_defense": "As tropas de defesa ficam a defender",
+        "hint": "Precisa de pelo menos duas aldeias. Deixa o separador do jogo visível: o navegador abranda os que estão escondidos. Se os ataques durarem mais do que o tempo que o jogo dá para cancelar, as tropas ficam na outra aldeia.",
+        "no_logs": "Ainda não aconteceu nada.",
+        "group_first": "Escolhe primeiro o grupo de aldeias a proteger.",
+        "log_out": "As tropas saíram para",
+        "log_back": "As tropas estão a voltar de",
+        "log_stays": "As tropas ficam a salvo em",
+        "log_failed": "O jogo não enviou as tropas para",
+        "log_no_refuge": "Não há outra aldeia para onde ir"
+    }
+}

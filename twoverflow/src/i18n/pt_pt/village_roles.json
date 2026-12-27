@@ -1,0 +1,11 @@
+{
+    "village_roles": {
+        "intro": "Marca para que serve cada aldeia. A Construção e o Recrutamento adaptam-se sozinhos.",
+        "role_attack": "Ataque",
+        "role_defense": "Defesa",
+        "role_none": "Normal",
+        "builder": "Usar na Construção",
+        "recruiter": "Usar no Recrutamento",
+        "hint": "Construção: ataque usa a sequência Full Recruitment e defesa usa a Full Defense. Recrutamento: ataque usa as tropas do primeiro grupo e defesa as do segundo; escreve lá quantas queres. As aldeias normais seguem os grupos."
+    }
+}

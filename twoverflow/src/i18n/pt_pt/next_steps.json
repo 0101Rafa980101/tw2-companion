@@ -1,0 +1,21 @@
+{
+    "next_steps": {
+        "nothing": "Nada urgente. Está tudo bem nas tuas aldeias.",
+        "level_urgent": "Já",
+        "level_soon": "Em breve",
+        "level_info": "Depois",
+        "in": "daqui a",
+        "open": "Abrir",
+        "attack": "ataque a caminho",
+        "noble_attack": "ataque a caminho, possível nobre",
+        "commander_off": "comando agendado não vai sair, estão desligados",
+        "module_stopped": "parou por causa de erros",
+        "storage_full": "Armazém cheio, estás a perder recursos",
+        "storage_soon": "Armazém quase cheio",
+        "queue_empty": "Nada em construção",
+        "queue_waiting": "Construção à espera de recursos",
+        "nobles": "nobre pronto em casa",
+        "alerts_off": "Os avisos de ataque estão desligados",
+        "close": "Fechar"
+    }
+}

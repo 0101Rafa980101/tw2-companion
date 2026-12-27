@@ -1,0 +1,20 @@
+{
+    "village_overview": {
+        "farm": "Farm nas últimas 24 horas",
+        "total": "Recursos",
+        "full": "Saques cheios",
+        "partial": "Saques parciais",
+        "empty": "Saques vazios",
+        "farm_hint": "Estimativa: o jogo só dá o valor exato dos saques cheios. Conta a partir desta versão.",
+        "building": "A construir",
+        "next": "A seguir",
+        "missing": "Falta",
+        "academy": "Academia",
+        "complete": "Aldeia completa",
+        "done": "Feito",
+        "no_builder": "Fora do Builder",
+        "villages_hint": "Datas com a produção real e o Farm das últimas 24 horas, se não gastares recursos em tropas.",
+        "builder_stopped": "O Builder está parado: as datas só contam se o iniciares.",
+        "close": "Fechar"
+    }
+}

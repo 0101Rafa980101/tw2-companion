@@ -1,0 +1,11 @@
+{
+    "village_roles": {
+        "intro": "Mark what each village is for. The Building and the Recruitment adapt by themselves.",
+        "role_attack": "Attack",
+        "role_defense": "Defense",
+        "role_none": "Normal",
+        "builder": "Use in the Building",
+        "recruiter": "Use in the Recruitment",
+        "hint": "Building: attack uses the sequence Full Recruitment and defense uses Full Defense. Recruitment: attack uses the troops of the first group and defense the ones of the second; write there how many you want. The normal villages follow the groups."
+    }
+}

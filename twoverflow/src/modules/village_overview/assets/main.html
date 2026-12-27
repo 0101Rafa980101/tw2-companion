@@ -1,0 +1,74 @@
+<div id="two-village-overview" class="win-content two-window">
+    <header class="win-head">
+        <h2>{{ 'overview' | i18n:loc.ale:'menu' }}</h2>
+        <ul class="list-btn">
+            <li><a href="#" class="size-34x34 btn-red icon-26x26-close" ng-click="closeWindow()"></a></li>
+        </ul>
+    </header>
+    <div class="win-main" scrollbar="">
+        <div class="box-paper footer">
+            <div class="scroll-wrap">
+                <h5 class="twx-section">{{ 'farm' | i18n:loc.ale:'village_overview' }}</h5>
+                <table class="tbl-border-light tbl-content tbl-medium-height header-center">
+                    <thead>
+                        <tr>
+                            <th>{{ 'total' | i18n:loc.ale:'village_overview' }}</th>
+                            <th>{{ 'full' | i18n:loc.ale:'village_overview' }}</th>
+                            <th>{{ 'partial' | i18n:loc.ale:'village_overview' }}</th>
+                            <th>{{ 'empty' | i18n:loc.ale:'village_overview' }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="text-center total">≈ {{ haul.total | number }}</td>
+                            <td class="text-center">{{ haul.full | number }}</td>
+                            <td class="text-center">{{ haul.partial | number }}</td>
+                            <td class="text-center">{{ haul.none | number }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="hint">{{ 'farm_hint' | i18n:loc.ale:'village_overview' }}</p>
+
+                <h5 class="twx-section">{{ 'villages' | i18n:loc.ale:'common' }}</h5>
+                <table class="tbl-border-light tbl-content header-center villages">
+                    <thead>
+                        <tr>
+                            <th>{{ 'village' | i18n:loc.ale:'common' }}</th>
+                            <th>{{ 'building' | i18n:loc.ale:'village_overview' }}</th>
+                            <th>{{ 'next' | i18n:loc.ale:'village_overview' }}</th>
+                            <th>{{ 'academy' | i18n:loc.ale:'village_overview' }}</th>
+                            <th>{{ 'complete' | i18n:loc.ale:'village_overview' }}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr ng-repeat="village in villages">
+                            <td><b>{{ village.name }}</b><br>{{ village.x }}|{{ village.y }}</td>
+                            <td class="text-center">
+                                <div ng-repeat="job in village.jobs">{{ job.building | i18n:loc.ale:'building_names' }} {{ job.level }} <span class="eta">{{ job.eta }}</span></div>
+                                <span ng-show="!village.jobs.length">—</span>
+                            </td>
+                            <td class="text-center">
+                                <span ng-show="village.next">{{ village.next | i18n:loc.ale:'building_names' }}</span>
+                                <span ng-show="!village.sequenceId">{{ 'no_builder' | i18n:loc.ale:'village_overview' }}</span>
+                                <div class="missing" ng-show="village.missing.length">
+                                    {{ 'missing' | i18n:loc.ale:'village_overview' }} <span ng-repeat="resource in village.missing"><span class="icon-26x26-resource-{{ resource.type }}"></span>{{ resource.amount | number }} </span>
+                                </div>
+                            </td>
+                            <td class="text-center"><span ng-show="village.academy">{{ 'done' | i18n:loc.ale:'village_overview' }}</span><span ng-show="!village.academy">{{ village.academyDay }}</span></td>
+                            <td class="text-center"><span ng-show="village.complete">{{ 'done' | i18n:loc.ale:'village_overview' }}</span><span ng-show="!village.complete">{{ village.completeDay }}</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="hint">{{ 'villages_hint' | i18n:loc.ale:'village_overview' }}</p>
+                <p class="hint" ng-show="!active.builder">{{ 'builder_stopped' | i18n:loc.ale:'village_overview' }}</p>
+            </div>
+        </div>
+    </div>
+    <footer class="win-foot">
+        <ul class="list-btn list-center">
+            <li>
+                <a href="#" class="btn-border btn-red" ng-click="closeWindow()">{{ 'close' | i18n:loc.ale:'village_overview' }}</a>
+            </li>
+        </ul>
+    </footer>
+</div>

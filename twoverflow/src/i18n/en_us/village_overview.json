@@ -1,0 +1,20 @@
+{
+    "village_overview": {
+        "farm": "Farm in the last 24 hours",
+        "total": "Resources",
+        "full": "Full hauls",
+        "partial": "Partial hauls",
+        "empty": "Empty hauls",
+        "farm_hint": "Estimate: the game only tells the exact amount of the full hauls. Counts from this version on.",
+        "building": "Building now",
+        "next": "Next step",
+        "missing": "Missing",
+        "academy": "Academy",
+        "complete": "Village complete",
+        "done": "Done",
+        "no_builder": "Outside the Builder",
+        "villages_hint": "Dates with the real production and the farm of the last 24 hours, if the resources are not spent in troops.",
+        "builder_stopped": "The Builder is stopped: the dates only count if you start it.",
+        "close": "Close"
+    }
+}

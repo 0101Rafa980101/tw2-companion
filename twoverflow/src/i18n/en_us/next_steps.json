@@ -1,0 +1,21 @@
+{
+    "next_steps": {
+        "nothing": "Nothing urgent. All villages are fine.",
+        "level_urgent": "Now",
+        "level_soon": "Soon",
+        "level_info": "Later",
+        "in": "in",
+        "open": "Open",
+        "attack": "attack on the way",
+        "noble_attack": "attack on the way, possible noble",
+        "commander_off": "scheduled command that won't leave: the Commander is off",
+        "module_stopped": "stopped because of errors",
+        "storage_full": "Full warehouse, resources are being lost",
+        "storage_soon": "Warehouse almost full",
+        "queue_empty": "Nothing in construction",
+        "queue_waiting": "Construction waiting for resources",
+        "nobles": "noble ready at home",
+        "alerts_off": "The attack alerts are off",
+        "close": "Close"
+    }
+}

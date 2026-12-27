@@ -1,0 +1,87 @@
+<div id="two-attack-alert" class="win-content two-window">
+    <header class="win-head">
+        <h2>{{ 'alerts' | i18n:loc.ale:'menu' }}</h2>
+        <ul class="list-btn">
+            <li><a href="#" class="size-34x34 btn-red icon-26x26-close" ng-click="closeWindow()"></a></li>
+        </ul>
+    </header>
+    <div class="win-main" scrollbar="">
+        <div class="box-paper footer">
+            <div class="scroll-wrap">
+                <h5 class="twx-section">{{ 'incoming' | i18n:loc.ale:'attack_alert' }}</h5>
+                <p class="text-center" ng-show="!attacks.length">{{ (running ? 'no_attacks' : 'stopped') | i18n:loc.ale:'attack_alert' }}</p>
+                <table class="tbl-border-light tbl-content tbl-medium-height" ng-show="attacks.length">
+                    <colgroup>
+                        <col width="40px">
+                        <col>
+                        <col>
+                        <col width="100px">
+                    </colgroup>
+                    <tbody ng-repeat="attack in attacks">
+                        <tr ng-class="{noble: attack.noble}" class="attack" ng-click="toggleAttack(attack)">
+                            <td class="text-center"><span class="icon-34x34-unit-{{ attack.unit }}" tooltip="" tooltip-content="{{ attack.unit | i18n:loc.ale:'unit_names' }}"></span></td>
+                            <td><span class="ff-cell-fix">{{ attack.target }}</span></td>
+                            <td><span class="ff-cell-fix">{{ attack.player }} — {{ attack.origin }}</span></td>
+                            <td class="text-center">{{ attack.eta }}</td>
+                        </tr>
+                        <tr ng-show="attack.open && attack.defense">
+                            <td colspan="4" class="defense">
+                                <div><b>{{ 'alone' | i18n:loc.ale:'attack_alert' }}</b> {{ 'holds' | i18n:loc.ale:'attack_alert' }} {{ attack.defense.resistance | number }} ({{ 'wall' | i18n:loc.ale:'attack_alert' }} {{ attack.defense.wall }})</div>
+                                <div ng-show="attack.defense.villages.length"><b>{{ 'together' | i18n:loc.ale:'attack_alert' }}</b> {{ 'holds' | i18n:loc.ale:'attack_alert' }} <span class="good">{{ attack.defense.together | number }}</span></div>
+                                <div ng-show="!attack.defense.villages.length">{{ 'no_help' | i18n:loc.ale:'attack_alert' }}</div>
+                                <div class="helper" ng-repeat="village in attack.defense.villages">
+                                    <b>{{ village.name }}</b>
+                                    <span ng-repeat="(unit, amount) in village.units"><span class="icon-20x20-unit-{{ unit }}"></span> {{ amount | number }}</span>
+                                    <span class="good">{{ 'leave_in' | i18n:loc.ale:'attack_alert' }} {{ village.eta }}</span>
+                                </div>
+                                <div class="note">{{ 'defense_hint' | i18n:loc.ale:'attack_alert' }}</div>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+                <p class="hint">{{ 'hint' | i18n:loc.ale:'attack_alert' }}</p>
+                    <h5 class="twx-section">{{ 'settings' | i18n:loc.ale:'common' }}</h5>
+                    <table class="tbl-border-light tbl-content tbl-medium-height">
+                        <colgroup>
+                            <col>
+                            <col width="200px">
+                            <col width="60px">
+                        </colgroup>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'sound' | i18n:loc.ale:'attack_alert' }}</span></td>
+                            <td><div switch-slider="" enabled="true" border="true" value="settings[SETTINGS.SOUND]" vertical="false" size="'56x28'"></div></td>
+                        </tr>
+                        <tr>
+                            <td><span class="ff-cell-fix">{{ 'volume' | i18n:loc.ale:'attack_alert' }}</span></td>
+                            <td><div range-slider="" min="settingsMap[SETTINGS.VOLUME].min" max="settingsMap[SETTINGS.VOLUME].max" value="settings[SETTINGS.VOLUME]" enabled="true"></div></td>
+                            <td class="cell-bottom"><input type="text" class="fit textfield-border text-center" ng-model="settings[SETTINGS.VOLUME]"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'notification' | i18n:loc.ale:'attack_alert' }}</span></td>
+                            <td><div switch-slider="" enabled="true" border="true" value="settings[SETTINGS.NOTIFICATION]" vertical="false" size="'56x28'"></div></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'nobles_only' | i18n:loc.ale:'attack_alert' }}</span></td>
+                            <td><div switch-slider="" enabled="true" border="true" value="settings[SETTINGS.NOBLES_ONLY]" vertical="false" size="'56x28'"></div></td>
+                        </tr>
+                    </table>
+            </div>
+        </div>
+    </div>
+    <footer class="win-foot">
+        <ul class="list-btn list-center">
+            <li>
+                <a href="#" class="btn-border btn-orange" ng-click="test()">{{ 'test' | i18n:loc.ale:'attack_alert' }}</a>
+            </li>
+            <li ng-show="selectedTab === 'settings'">
+                <a href="#" class="btn-border btn-orange" ng-click="saveSettings()">{{ 'save' | i18n:loc.ale:'common' }}</a>
+            </li>
+            <li>
+                <a href="#" ng-class="{false:'btn-green', true:'btn-red'}[running]" class="btn-border" ng-click="switchState()">
+                    <span ng-show="running">{{ 'pause' | i18n:loc.ale:'common' }}</span>
+                    <span ng-show="!running">{{ 'start' | i18n:loc.ale:'common' }}</span>
+                </a>
+            </li>
+        </ul>
+    </footer>
+</div>

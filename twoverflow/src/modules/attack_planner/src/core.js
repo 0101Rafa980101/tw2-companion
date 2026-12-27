@@ -1,0 +1,365 @@
+define('two/attackPlanner', [
+    'two/Settings',
+    'two/attackPlanner/settings',
+    'two/attackPlanner/settings/map',
+    'two/battle',
+    'two/commandQueue',
+    'two/commandQueue/types/dates',
+    'two/commandQueue/types/events',
+    'two/utils',
+    'conf/unitTypes',
+    'helper/time',
+    'struct/MapData'
+], function (
+    Settings,
+    SETTINGS,
+    SETTINGS_MAP,
+    battle,
+    commandQueue,
+    DATE_TYPES,
+    EVENT_CODES,
+    utils,
+    UNIT_TYPES,
+    timeHelper,
+    mapData
+) {
+    const OFFENSIVE_UNITS = [
+        UNIT_TYPES.AXE,
+        UNIT_TYPES.LIGHT_CAVALRY,
+        UNIT_TYPES.MOUNTED_ARCHER,
+        UNIT_TYPES.RAM,
+        UNIT_TYPES.CATAPULT
+    ];
+
+    let initialized = false;
+    let settings;
+
+    const pad = (value, size = 2) => String(value).padStart(size, '0');
+
+    /**
+     * Same format and same clock of the Commander.
+     */
+    const formatTime = function (ms) {
+        const date = new Date(ms);
+        const time = [pad(date.getHours()), pad(date.getMinutes()), pad(date.getSeconds()), pad(date.getMilliseconds(), 3)].join(':');
+
+        return time + ' ' + [pad(date.getDate()), pad(date.getMonth() + 1), date.getFullYear()].join('/');
+    };
+
+    const getNow = function () {
+        return timeHelper.gameTime() + utils.getTimeOffset();
+    };
+
+    const parseTarget = function (coords) {
+        const match = /^\D*(\d{2,3})\D+(\d{2,3})\D*$/.exec(coords || '');
+
+        if (!match) {
+            throw 'error_target';
+        }
+
+        return {
+            x: parseInt(match[1], 10),
+            y: parseInt(match[2], 10)
+        };
+    };
+
+    const getTarget = function (coords) {
+        const match = /^\D*(\d{2,3})\D+(\d{2,3})\D*$/.exec(coords || '');
+
+        return new Promise(function (resolve, reject) {
+            if (!match) {
+                return reject('error_target');
+            }
+
+            mapData.loadTownDataAsync(parseInt(match[1], 10), parseInt(match[2], 10), 1, 1, function (village) {
+                if (village && village.id) {
+                    resolve(village);
+                } else {
+                    reject('error_target');
+                }
+            });
+        });
+    };
+
+    const getArrive = function (date) {
+        if (!utils.isValidDateTime(date || '')) {
+            throw 'error_date';
+        }
+
+        const arrive = utils.getTimeFromString(date.trim());
+
+        if (arrive <= getNow()) {
+            throw 'error_past';
+        }
+
+        return arrive;
+    };
+
+    const getUnits = function (village, names) {
+        const info = village.isReady() ? village.getUnitInfo().getUnits() : {};
+        const field = settings.get(SETTINGS.COUNT_AWAY) ? 'total' : 'available';
+        const units = {};
+
+        names.forEach(function (name) {
+            if (info[name] && info[name][field] > 0) {
+                units[name] = info[name][field];
+            }
+        });
+
+        return units;
+    };
+
+    const getVillages = function () {
+        const groupId = settings.get(SETTINGS.GROUP);
+        const ids = groupId ? modelDataService.getGroupList().getGroupVillageIds(groupId) : false;
+
+        return Object.values(modelDataService.getSelectedCharacter().getVillages()).filter(function (village) {
+            return !ids || ids.includes(village.getId());
+        });
+    };
+
+    const createRow = function (village, target, units, type, arrive, kind) {
+        const origin = {
+            id: village.getId(),
+            name: village.getName(),
+            x: village.getX(),
+            y: village.getY()
+        };
+        const travelTime = utils.getTravelTime(origin, target, units, type, {}, true);
+        const send = arrive - travelTime;
+
+        return {
+            origin: origin,
+            target: target,
+            units: units,
+            type: type,
+            kind: kind,
+            arrive: arrive,
+            send: send,
+            sendDate: formatTime(send),
+            late: send <= getNow(),
+            use: send > getNow()
+        };
+    };
+
+    const attackPlanner = {};
+
+    attackPlanner.OFFENSIVE_UNITS = OFFENSIVE_UNITS;
+    attackPlanner.formatTime = formatTime;
+    // the interface replaces it.
+    attackPlanner.openWith = noop;
+    attackPlanner.getNow = getNow;
+    attackPlanner.parseTarget = parseTarget;
+    attackPlanner.parseArrive = getArrive;
+
+    /**
+     * When each village has to send to arrive all at the same time.
+     *
+     * @param {Object} options {coords, date, type, units}
+     * @return {Promise} Rows, the first to leave on top.
+     */
+    attackPlanner.getPlan = function (options) {
+        return getTarget(options.coords).then(function (target) {
+            const arrive = getArrive(options.date);
+            const rows = getVillages().filter(function (village) {
+                return village.getId() !== target.id;
+            }).map(function (village) {
+                return [village, getUnits(village, options.units)];
+            }).filter(function ([, units]) {
+                return Object.keys(units).length;
+            }).map(function ([village, units]) {
+                return createRow(village, target, units, options.type, arrive, options.type);
+            });
+
+            if (!rows.length) {
+                throw 'error_troops';
+            }
+
+            return rows.sort((a, b) => a.send - b.send);
+        });
+    };
+
+    /**
+     * Villages with nobles at home.
+     */
+    attackPlanner.getNobleVillages = function () {
+        return Object.values(modelDataService.getSelectedCharacter().getVillages()).map(function (village) {
+            return {
+                id: village.getId(),
+                name: village.getName(),
+                nobles: getUnits(village, [UNIT_TYPES.SNOB])[UNIT_TYPES.SNOB] || 0
+            };
+        }).filter((village) => village.nobles > 0);
+    };
+
+    /**
+     * Attacks to clear the village and the nobles right after.
+     *
+     * @param {Object} options {coords, date, villageId, nobles, escort, clear}
+     * @return {Promise} Rows, by order of arrival.
+     */
+    attackPlanner.getNobleTrain = function (options) {
+        return getTarget(options.coords).then(function (target) {
+            const arrive = getArrive(options.date);
+            const origin = modelDataService.getSelectedCharacter().getVillage(options.villageId);
+            const nobles = parseInt(options.nobles, 10);
+
+            if (!origin || !(nobles > 0)) {
+                throw 'error_nobles';
+            }
+
+            const home = getUnits(origin, OFFENSIVE_UNITS.concat(UNIT_TYPES.SNOB));
+            const escort = {};
+
+            if (nobles > (home[UNIT_TYPES.SNOB] || 0)) {
+                throw 'error_nobles';
+            }
+
+            for (const unit in options.escort) {
+                const amount = parseInt(options.escort[unit], 10) || 0;
+
+                if (amount > 0) {
+                    if (amount * nobles > (home[unit] || 0)) {
+                        throw 'error_escort';
+                    }
+
+                    escort[unit] = amount;
+                    home[unit] -= amount * nobles;
+                }
+            }
+
+            delete home[UNIT_TYPES.SNOB];
+
+            const rows = [];
+
+            if (options.clear) {
+                const clearArrive = arrive - settings.get(SETTINGS.CLEAR_GAP);
+
+                getVillages().concat(origin).filter(function (village, index, villages) {
+                    return village.getId() !== target.id && villages.indexOf(village) === index;
+                }).forEach(function (village) {
+                    // the village of the nobles sends what is left after the escorts.
+                    const units = village === origin ? home : getUnits(village, OFFENSIVE_UNITS);
+
+                    for (const unit in units) {
+                        if (!units[unit]) {
+                            delete units[unit];
+                        }
+                    }
+
+                    if (Object.keys(units).length) {
+                        rows.push(createRow(village, target, units, 'attack', clearArrive, 'clear'));
+                    }
+                });
+            }
+
+            for (let i = 0; i < nobles; i++) {
+                const units = Object.assign({[UNIT_TYPES.SNOB]: 1}, escort);
+
+                rows.push(createRow(origin, target, units, 'attack', arrive + i * settings.get(SETTINGS.NOBLE_INTERVAL), 'noble'));
+            }
+
+            // without the nobles in time there is no train.
+            if (rows.some((row) => row.kind === 'noble' && row.late)) {
+                throw 'error_late';
+            }
+
+            return rows;
+        });
+    };
+
+    /**
+     * Add the chosen rows to the Commander: all of them or none.
+     *
+     * @return {Promise} Amount of commands.
+     */
+    attackPlanner.schedule = async function (rows) {
+        const chosen = rows.filter((row) => row.use && !row.scheduled);
+        const added = [];
+
+        if (!chosen.length) {
+            throw 'error_none';
+        }
+
+        try {
+            for (const row of chosen) {
+                added.push(await commandQueue.addCommand(
+                    row.origin,
+                    row.target,
+                    formatTime(row.arrive),
+                    DATE_TYPES.ARRIVE,
+                    row.units,
+                    {},
+                    row.type
+                ));
+            }
+        } catch (error) {
+            added.forEach(function (command) {
+                commandQueue.removeCommand(command, EVENT_CODES.COMMAND_REMOVED);
+            });
+
+            throw 'error_schedule';
+        }
+
+        chosen.forEach(function (row) {
+            row.scheduled = true;
+            row.use = false;
+        });
+
+        return chosen.length;
+    };
+
+    /**
+     * @param {Array} rows
+     * @param {Object} defense {units, wall, morale}
+     * @return {Object} Result with the worst luck and with none.
+     */
+    attackPlanner.getBattle = function (rows, defense) {
+        const attacks = rows.filter((row) => (row.use || row.scheduled) && row.type === 'attack' && row.kind !== 'noble').map((row) => row.units);
+        const units = {};
+
+        if (!attacks.length) {
+            return false;
+        }
+
+        for (const unit in defense.units) {
+            units[unit] = Math.max(0, parseInt(defense.units[unit], 10) || 0);
+        }
+
+        const getResult = function (luck) {
+            return battle.simulateAll(attacks, units, {
+                wall: Math.max(0, Math.min(20, parseInt(defense.wall, 10) || 0)),
+                morale: Math.max(1, Math.min(100, parseInt(defense.morale, 10) || 100)),
+                luck: luck
+            });
+        };
+
+        const worst = getResult(battle.WORST_LUCK);
+        const normal = getResult(0);
+
+        return {
+            verdict: worst.win ? 'win' : normal.win ? 'maybe' : 'lose',
+            worst: worst,
+            normal: normal
+        };
+    };
+
+    attackPlanner.init = function () {
+        initialized = true;
+
+        settings = new Settings({
+            settingsMap: SETTINGS_MAP,
+            storageKey: 'attack_planner_settings'
+        });
+    };
+
+    attackPlanner.getSettings = function () {
+        return settings;
+    };
+
+    attackPlanner.isInitialized = function () {
+        return initialized;
+    };
+
+    return attackPlanner;
+});

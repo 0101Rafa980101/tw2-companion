@@ -1,0 +1,29 @@
+{
+    "resource_balancer": {
+        "group": "Usar só as aldeias do grupo",
+        "minimum": "Ajudar uma aldeia quando tem menos de (% do armazém)",
+        "target": "Encher até (%)",
+        "keep": "A aldeia que envia fica pelo menos com (%)",
+        "max_distance": "Distância máxima (campos)",
+        "preserve_merchants": "Mercadores a deixar livres",
+        "check_interval": "Intervalo: ver as aldeias a cada",
+        "hint": "Exemplo: com 30, 50 e 50, uma aldeia com menos de 30% recebe até aos 50%, de aldeias com mais de 50%. Conta com o que já vai a caminho e guarda os recursos da próxima construção.",
+        "to": "Destino",
+        "no_logs": "Ainda não enviou nada.",
+        "now": "Agora:",
+        "last_check": "Última verificação",
+        "off": "Está desligado. Carrega em iniciar.",
+        "receives": "recebe",
+        "sends": "envia",
+        "reason_would_send": "há recursos para enviar, como vês em baixo.",
+        "reason_balanced": "nada a fazer, nenhuma aldeia está abaixo do mínimo.",
+        "reason_no_spare": "há uma aldeia a precisar, mas nenhuma outra dentro da distância tem recursos a mais.",
+        "reason_one_village": "são precisas pelo menos duas aldeias (vê o grupo).",
+        "result_sent": "recursos enviados.",
+        "result_balanced": "não foi preciso nada.",
+        "result_no_spare": "ninguém podia ajudar.",
+        "result_one_village": "só há uma aldeia.",
+        "result_no_merchants": "não havia mercadores livres.",
+        "result_failed": "o jogo recusou um envio."
+    }
+}

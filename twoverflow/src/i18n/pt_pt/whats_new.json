@@ -1,0 +1,14 @@
+{
+    "whats_new": {
+        "version": "Versão",
+        "now": "O que faço agora: o mais urgente de todas as aldeias numa só lista.",
+        "scout": "Planeador: a defesa do alvo é preenchida com os teus últimos relatórios de espiões.",
+        "farm_losses": "Farm: as aldeias onde perdes tropas são evitadas durante algum tempo.",
+        "farm_yield": "Alvos: quanto cada aldeia te rende mesmo por hora.",
+        "limits": "Limites: horário de trabalho, ataques por hora e paragem automática depois de vários erros.",
+        "news": "Depois de cada atualização, esta janela mostra o que mudou.",
+        "close": "Fechar",
+        "plan_code": "Planeador: um código para atacarem ou apoiarem a dois, com chegada à mesma hora.",
+        "app": "Aplicação TW2 Companion: volta a ligar o que estava ligado, avisos no telemóvel, resumo diário e cópias das definições."
+    }
+}

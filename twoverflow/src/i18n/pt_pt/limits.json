@@ -1,0 +1,15 @@
+{
+    "limits": {
+        "intro": "Regras para tudo o que joga por ti. Os avisos, as tropas a salvo e os comandos agendados funcionam sempre.",
+        "hours": "Trabalhar só a certas horas",
+        "start_hour": "Começa às (hora do teu PC)",
+        "end_hour": "Para às (hora do teu PC)",
+        "attacks": "Farm: máximo de ataques por hora (0 = sem limite)",
+        "errors": "Parar um módulo depois de tantos pedidos recusados (0 = nunca)",
+        "attacks_now": "Ataques do Farm na última hora:",
+        "hint": "Os erros contam quando o jogo os recusa num espaço de 10 minutos. Estes limites evitam estragos, não tiram o risco de ban.",
+        "paused_until": "Em pausa até às",
+        "stopped_errors": "parado, o jogo recusou vários pedidos",
+        "save": "Guardar"
+    }
+}

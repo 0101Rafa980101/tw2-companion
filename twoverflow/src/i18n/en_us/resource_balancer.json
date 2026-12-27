@@ -1,0 +1,29 @@
+{
+    "resource_balancer": {
+        "group": "Only villages of the group",
+        "minimum": "Help a village when it has less than (% of storage)",
+        "target": "Fill it up to (%)",
+        "keep": "The village that sends keeps at least (%)",
+        "max_distance": "Maximum distance (fields)",
+        "preserve_merchants": "Merchants to keep free",
+        "check_interval": "Interval: check villages every",
+        "hint": "Example: with 30, 50 and 50, a village with less than 30% receives until 50%, from villages with more than 50%. It counts what is on the way and keeps the resources of the next building.",
+        "to": "To",
+        "no_logs": "Nothing sent yet.",
+        "now": "Now:",
+        "last_check": "Last check",
+        "off": "It is turned off. Press start.",
+        "receives": "receives",
+        "sends": "sends",
+        "reason_would_send": "there are resources to send, as shown below.",
+        "reason_balanced": "nothing to do, no village is below the minimum.",
+        "reason_no_spare": "a village needs help, but no other one inside the distance has enough to spare.",
+        "reason_one_village": "at least two villages are needed (check the group).",
+        "result_sent": "resources sent.",
+        "result_balanced": "nothing needed.",
+        "result_no_spare": "nobody could help.",
+        "result_one_village": "only one village.",
+        "result_no_merchants": "no free merchants.",
+        "result_failed": "the game refused a transport."
+    }
+}

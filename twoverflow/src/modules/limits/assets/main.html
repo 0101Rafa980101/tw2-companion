@@ -1,0 +1,54 @@
+<div id="two-limits" class="win-content two-window">
+    <header class="win-head">
+        <h2>{{ 'limits' | i18n:loc.ale:'menu' }}</h2>
+        <ul class="list-btn">
+            <li><a href="#" class="size-34x34 btn-red icon-26x26-close" ng-click="closeWindow()"></a></li>
+        </ul>
+    </header>
+    <div class="win-main" scrollbar="">
+        <div class="box-paper footer">
+            <div class="scroll-wrap">
+                <p class="intro">{{ 'intro' | i18n:loc.ale:'limits' }}</p>
+                <p class="text-center" ng-show="status.paused.length"><b>{{ 'paused_until' | i18n:loc.ale:'limits' }} {{ status.startHour }}:00</b> — <span ng-repeat="module in status.paused">{{ module.name }}{{ $last ? '' : ', ' }}</span></p>
+                <p class="text-center bad" ng-repeat="module in status.stopped">{{ module.name }}: {{ 'stopped_errors' | i18n:loc.ale:'limits' }} ({{ module.time }})</p>
+                <table class="tbl-border-light tbl-content tbl-medium-height">
+                    <colgroup>
+                        <col>
+                        <col width="200px">
+                        <col width="60px">
+                    </colgroup>
+                    <tr>
+                        <td colspan="2"><span class="ff-cell-fix">{{ 'hours' | i18n:loc.ale:'limits' }}</span></td>
+                        <td><div switch-slider="" enabled="true" border="true" value="settings[SETTINGS.HOURS]" vertical="false" size="'56x28'"></div></td>
+                    </tr>
+                    <tr>
+                        <td><span class="ff-cell-fix">{{ 'start_hour' | i18n:loc.ale:'limits' }}</span></td>
+                        <td><div range-slider="" min="settingsMap[SETTINGS.START_HOUR].min" max="settingsMap[SETTINGS.START_HOUR].max" value="settings[SETTINGS.START_HOUR]" enabled="true"></div></td>
+                        <td class="cell-bottom"><input type="text" class="fit textfield-border text-center" ng-model="settings[SETTINGS.START_HOUR]"></td>
+                    </tr>
+                    <tr>
+                        <td><span class="ff-cell-fix">{{ 'end_hour' | i18n:loc.ale:'limits' }}</span></td>
+                        <td><div range-slider="" min="settingsMap[SETTINGS.END_HOUR].min" max="settingsMap[SETTINGS.END_HOUR].max" value="settings[SETTINGS.END_HOUR]" enabled="true"></div></td>
+                        <td class="cell-bottom"><input type="text" class="fit textfield-border text-center" ng-model="settings[SETTINGS.END_HOUR]"></td>
+                    </tr>
+                    <tr>
+                        <td><span class="ff-cell-fix">{{ 'attacks' | i18n:loc.ale:'limits' }}</span></td>
+                        <td><div range-slider="" min="settingsMap[SETTINGS.ATTACKS].min" max="settingsMap[SETTINGS.ATTACKS].max" value="settings[SETTINGS.ATTACKS]" enabled="true"></div></td>
+                        <td class="cell-bottom"><input type="text" class="fit textfield-border text-center" ng-model="settings[SETTINGS.ATTACKS]"></td>
+                    </tr>
+                    <tr>
+                        <td><span class="ff-cell-fix">{{ 'errors' | i18n:loc.ale:'limits' }}</span></td>
+                        <td><div range-slider="" min="settingsMap[SETTINGS.ERRORS].min" max="settingsMap[SETTINGS.ERRORS].max" value="settings[SETTINGS.ERRORS]" enabled="true"></div></td>
+                        <td class="cell-bottom"><input type="text" class="fit textfield-border text-center" ng-model="settings[SETTINGS.ERRORS]"></td>
+                    </tr>
+                </table>
+                <p class="hint">{{ 'attacks_now' | i18n:loc.ale:'limits' }} {{ status.attacks | number }}. {{ 'hint' | i18n:loc.ale:'limits' }}</p>
+            </div>
+        </div>
+    </div>
+    <footer class="win-foot">
+        <ul class="list-btn list-center">
+            <li><a href="#" class="btn-border btn-green" ng-click="saveSettings()">{{ 'save' | i18n:loc.ale:'limits' }}</a></li>
+        </ul>
+    </footer>
+</div>

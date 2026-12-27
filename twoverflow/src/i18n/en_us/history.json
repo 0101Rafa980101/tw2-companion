@@ -1,0 +1,16 @@
+{
+    "history": {
+        "points": "Points",
+        "troops": "Troops",
+        "resources": "Resources",
+        "farm": "Farm",
+        "points_title": "Points of the player",
+        "troops_title": "Troops, in provisions",
+        "resources_title": "Resources in all the villages",
+        "farm_title": "Resources of the Farm in 24 hours (estimated)",
+        "since": "since",
+        "day": "Day",
+        "hint": "One value by day, the last one while the game was open. Starts to count from this version.",
+        "close": "Close"
+    }
+}

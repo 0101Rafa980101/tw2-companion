@@ -1,0 +1,31 @@
+<div id="two-next-steps" class="win-content two-window">
+    <header class="win-head">
+        <h2>{{ 'now' | i18n:loc.ale:'menu' }}</h2>
+        <ul class="list-btn">
+            <li><a href="#" class="size-34x34 btn-red icon-26x26-close" ng-click="closeWindow()"></a></li>
+        </ul>
+    </header>
+    <div class="win-main" scrollbar="">
+        <div class="box-paper footer">
+            <div class="scroll-wrap">
+                <p class="nothing" ng-show="!steps.length">{{ 'nothing' | i18n:loc.ale:'next_steps' }}</p>
+                <div class="step {{ step.levelClass }}" ng-repeat="step in steps">
+                    <div class="what">
+                        <b>{{ 'level_' + step.levelClass | i18n:loc.ale:'next_steps' }}</b>
+                        <span ng-show="step.name">{{ step.name }}: </span>
+                        <span ng-show="step.amount > 1">{{ step.amount }} × </span>{{ step.key | i18n:loc.ale:'next_steps' }}
+                        <span ng-show="step.resource" class="res-icon icon-26x26-resource-{{ step.resource }}"></span>
+                        <span ng-show="step.building">({{ step.building | i18n:loc.ale:'building_names' }})</span>
+                        <div class="where"><span ng-show="step.village">{{ step.village }}</span><span ng-show="step.eta"> — {{ 'in' | i18n:loc.ale:'next_steps' }} {{ step.eta }}</span></div>
+                    </div>
+                    <a href="#" class="btn-border btn-orange small-button" ng-click="openModule(step.open)">{{ 'open' | i18n:loc.ale:'next_steps' }}</a>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer class="win-foot">
+        <ul class="list-btn list-center">
+            <li><a href="#" class="btn-border btn-orange" ng-click="closeWindow()">{{ 'close' | i18n:loc.ale:'next_steps' }}</a></li>
+        </ul>
+    </footer>
+</div>

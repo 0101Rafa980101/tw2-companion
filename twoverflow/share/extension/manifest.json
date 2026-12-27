@@ -1,0 +1,22 @@
+{
+  "manifest_version": 3,
+  "name": "${name}",
+  "version": "${version}",
+  "description": "${description}",
+  "icons": {
+    "128": "overflow-128.png"
+  },
+  "action": {
+    "default_icon": "overflow.png"
+  },
+  "content_scripts": [{
+    "js": ["loader.js"],
+    "matches": ["https://*.tribalwars2.com/game.php*"],
+    "run_at": "document_end"
+  }],
+  "host_permissions": ["https://*.tribalwars2.com/game.php*"],
+  "web_accessible_resources": [{
+    "resources": ["tw2overflow.js"],
+    "matches": ["https://*.tribalwars2.com/*"]
+  }]
+}

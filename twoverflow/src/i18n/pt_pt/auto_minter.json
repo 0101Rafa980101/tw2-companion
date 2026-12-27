@@ -1,0 +1,9 @@
+{
+    "auto_minter": {
+        "enabled_groups": "Cunhar moedas só nas aldeias do grupo",
+        "preserve_wood": "Madeira a guardar em cada aldeia",
+        "preserve_clay": "Argila a guardar em cada aldeia",
+        "preserve_iron": "Ferro a guardar em cada aldeia",
+        "check_interval": "Intervalo: cunhar moedas a cada"
+    }
+}

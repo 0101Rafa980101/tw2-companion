@@ -1,0 +1,57 @@
+<div id="two-safe-troops" class="win-content two-window">
+    <header class="win-head">
+        <h2>{{ 'safetroops' | i18n:loc.ale:'menu' }}</h2>
+        <ul class="list-btn">
+            <li><a href="#" class="size-34x34 btn-red icon-26x26-close" ng-click="closeWindow()"></a></li>
+        </ul>
+    </header>
+    <div class="win-main" scrollbar="">
+        <div class="box-paper footer">
+            <div class="scroll-wrap">
+                <p class="intro">{{ 'intro' | i18n:loc.ale:'safe_troops' }}</p>
+                    <table class="tbl-border-light tbl-content tbl-medium-height">
+                        <colgroup>
+                            <col>
+                            <col width="200px">
+                            <col width="60px">
+                        </colgroup>
+                        <tr>
+                            <td><span class="ff-cell-fix">{{ 'group' | i18n:loc.ale:'safe_troops' }}</span></td>
+                            <td colspan="2"><div select="" list="groups" selected="settings[SETTINGS.GROUP]" drop-down="true"></div></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'lead' | i18n:loc.ale:'safe_troops' }}</span></td>
+                            <td class="cell-bottom"><input type="text" class="fit textfield-border text-center" ng-model="settings[SETTINGS.LEAD]"></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'keep_defense' | i18n:loc.ale:'safe_troops' }}</span></td>
+                            <td><div switch-slider="" enabled="true" border="true" value="settings[SETTINGS.KEEP_DEFENSE]" vertical="false" size="'56x28'"></div></td>
+                        </tr>
+                    </table>
+                <p class="hint">{{ 'hint' | i18n:loc.ale:'safe_troops' }}</p>
+                <h5 class="twx-section">{{ 'logs' | i18n:loc.ale:'common' }}</h5>
+                <p class="text-center" ng-show="!logs.length">{{ 'no_logs' | i18n:loc.ale:'safe_troops' }}</p>
+                <table class="tbl-border-light tbl-content tbl-medium-height" ng-show="logs.length">
+                    <tr ng-repeat="log in logs">
+                        <td width="150px" class="text-center">{{ log.time }}</td>
+                        <td width="150px"><span class="ff-cell-fix">{{ log.village }}</span></td>
+                        <td>{{ 'log_' + log.type | i18n:loc.ale:'safe_troops' }} <b>{{ log.target }}</b></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+    <footer class="win-foot">
+        <ul class="list-btn list-center">
+            <li ng-show="selectedTab === 'settings'">
+                <a href="#" class="btn-border btn-orange" ng-click="saveSettings()">{{ 'save' | i18n:loc.ale:'common' }}</a>
+            </li>
+            <li>
+                <a href="#" ng-class="{false:'btn-green', true:'btn-red'}[running]" class="btn-border" ng-click="switchState()">
+                    <span ng-show="running">{{ 'pause' | i18n:loc.ale:'common' }}</span>
+                    <span ng-show="!running">{{ 'start' | i18n:loc.ale:'common' }}</span>
+                </a>
+            </li>
+        </ul>
+    </footer>
+</div>

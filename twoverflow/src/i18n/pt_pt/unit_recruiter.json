@@ -1,0 +1,19 @@
+{
+    "unit_recruiter": {
+        "first_title": "Primeiro grupo",
+        "second_title": "Segundo grupo",
+        "group": "Aldeias do grupo",
+        "food": "Aprovisionamento necessário",
+        "model_offensive": "Exemplo ofensivo",
+        "model_defensive": "Exemplo defensivo",
+        "hint": "Tropas que queres em cada aldeia, a contar com as que estão fora. Recruta primeiro a unidade mais atrasada e para quando chega a todas.",
+        "priorize_builder": "Guardar os recursos da próxima construção do Builder",
+        "preserve_wood": "Madeira a guardar",
+        "preserve_clay": "Argila a guardar",
+        "preserve_iron": "Ferro a guardar",
+        "preserve_food": "Aprovisionamento a guardar",
+        "batch_size": "Tropas por pedido (no máximo)",
+        "check_interval": "Intervalo: ver as aldeias a cada",
+        "no_logs": "Ainda não recrutou nada."
+    }
+}

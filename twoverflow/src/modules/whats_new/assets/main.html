@@ -1,0 +1,25 @@
+<div id="two-whats-new" class="win-content two-window">
+    <header class="win-head">
+        <h2>{{ 'news' | i18n:loc.ale:'menu' }}</h2>
+        <ul class="list-btn">
+            <li><a href="#" class="size-34x34 btn-red icon-26x26-close" ng-click="closeWindow()"></a></li>
+        </ul>
+    </header>
+    <div class="win-main" scrollbar="">
+        <div class="box-paper footer">
+            <div class="scroll-wrap">
+                <div ng-repeat="change in changes">
+                    <h5 class="twx-section">{{ 'version' | i18n:loc.ale:'whats_new' }} {{ change.version }}</h5>
+                    <ul class="changes">
+                        <li ng-repeat="item in change.items">{{ item | i18n:loc.ale:'whats_new' }}</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer class="win-foot">
+        <ul class="list-btn list-center">
+            <li><a href="#" class="btn-border btn-orange" ng-click="closeWindow()">{{ 'close' | i18n:loc.ale:'whats_new' }}</a></li>
+        </ul>
+    </footer>
+</div>

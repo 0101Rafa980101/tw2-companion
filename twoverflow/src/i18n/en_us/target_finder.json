@@ -1,0 +1,26 @@
+{
+    "target_finder": {
+        "tab_farm": "Farm targets",
+        "tab_conquer": "To conquer",
+        "farm_intro": "Villages attacked by the farm in the last 7 days. The ones that give you more are on top. What you get per hour is an estimate and counts from version 2.3.0.",
+        "no_farm": "The Farm has no attacks registered yet.",
+        "coords": "Position",
+        "nearest": "Nearest village",
+        "distance": "Distance",
+        "production": "Seems to have / hour",
+        "attacks": "Reports",
+        "losses": "With losses",
+        "conquer_intro": "Barbarian villages near yours. The ones with many points and a small distance are on top.",
+        "max_distance": "Maximum distance (fields)",
+        "min_points": "Minimum points",
+        "players": "Include villages of players (never from your tribe)",
+        "no_conquer": "No village found with these filters.",
+        "plan": "Plan",
+        "odds": "Chance to conquer with full loyalty, by number of nobles:",
+        "loading": "Loading the map...",
+        "search": "Search",
+        "per_hour": "Gives you / hour",
+        "avoid_until": "avoided until",
+        "allow": "Attack again"
+    }
+}

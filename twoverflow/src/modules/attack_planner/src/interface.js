@@ -1,0 +1,303 @@
+define('two/attackPlanner/ui', [
+    'two/moduleWindow',
+    'two/attackPlanner',
+    'two/attackPlanner/settings',
+    'two/attackPlanner/settings/map',
+    'two/battle',
+    'two/scoutReports',
+    'two/planCode',
+    'two/commandQueue',
+    'two/utils',
+    'conf/unitTypes',
+    'helper/time'
+], function (
+    moduleWindow,
+    attackPlanner,
+    SETTINGS,
+    SETTINGS_MAP,
+    battle,
+    scoutReports,
+    planCode,
+    commandQueue,
+    utils,
+    UNIT_TYPES,
+    timeHelper
+) {
+    const HOUR = 60 * 60 * 1000;
+    const DEFENSIVE_UNITS = [
+        UNIT_TYPES.SPEAR,
+        UNIT_TYPES.SWORD,
+        UNIT_TYPES.ARCHER,
+        UNIT_TYPES.HEAVY_CAVALRY
+    ];
+    // kept while the game is open, the window can be closed.
+    let form = false;
+
+    const text = function (key) {
+        return $filter('i18n')(key, $rootScope.loc.ale, 'attack_planner');
+    };
+
+    const createForm = function () {
+        const date = attackPlanner.formatTime(Math.ceil((attackPlanner.getNow() + 8 * HOUR) / HOUR) * HOUR);
+
+        return {
+            coords: '',
+            date: date.replace(/:\d{3} /, ' '),
+            type: 'attack',
+            units: {},
+            rows: [],
+            train: [],
+            villageId: false,
+            nobles: 4,
+            escort: {
+                [UNIT_TYPES.AXE]: 100,
+                [UNIT_TYPES.LIGHT_CAVALRY]: 0
+            },
+            code: '',
+            clear: true,
+            loyalty: 100,
+            targetId: false,
+            scout: false,
+            defense: {
+                units: {},
+                wall: 0,
+                morale: 100
+            }
+        };
+    };
+
+    const useDefaultUnits = function () {
+        const chosen = form.type === 'attack' ? attackPlanner.OFFENSIVE_UNITS : DEFENSIVE_UNITS;
+
+        form.units = {};
+        chosen.forEach(function (unit) {
+            form.units[unit] = true;
+        });
+    };
+
+    const update = function ($scope) {
+        const now = attackPlanner.getNow();
+
+        form.rows.concat(form.train).forEach(function (row) {
+            row.late = row.send <= now;
+            row.use = row.use && !row.late;
+            row.eta = timeHelper.readableSeconds(Math.max(0, Math.round((row.send - now) / 1000)));
+        });
+
+        $scope.commanderRunning = commandQueue.isRunning();
+        $scope.battle = attackPlanner.getBattle($scope.selectedTab === 'nobles' ? form.train : form.rows, form.defense);
+        $scope.odds = battle.getNobleOdds(Math.max(1, Math.min(100, parseInt(form.loyalty, 10) || 100)), 6).map((odd) => Math.round(odd * 100));
+    };
+
+    const setup = function ($scope) {
+        const settings = attackPlanner.getSettings();
+        const units = modelDataService.getGameData().getUnitsObject();
+
+        if (!form) {
+            form = createForm();
+            useDefaultUnits();
+        }
+
+        $scope.form = form;
+        $scope.unitList = attackPlanner.OFFENSIVE_UNITS.concat(DEFENSIVE_UNITS).filter((unit) => units[unit]);
+        $scope.nobleVillages = attackPlanner.getNobleVillages();
+        $scope.message = false;
+
+        if (!$scope.nobleVillages.some((village) => village.id === form.villageId)) {
+            form.villageId = $scope.nobleVillages.length ? $scope.nobleVillages[0].id : false;
+        }
+
+        const run = function (promise, onSuccess) {
+            $scope.message = false;
+
+            promise.then(onSuccess, function (error) {
+                $scope.message = typeof error === 'string' ? error : 'error_schedule';
+            }).then(function () {
+                update($scope);
+                $scope.refresh();
+            });
+        };
+
+        const showDefense = function () {
+            // the reports can bring units that aren't in the usual list.
+            $scope.defenseList = DEFENSIVE_UNITS.concat(UNIT_TYPES.AXE, Object.keys(form.defense.units)).filter(function (unit, i, list) {
+                return units[unit] && list.indexOf(unit) === i;
+            });
+        };
+
+        $scope.loadScout = function () {
+            const targetId = form.targetId;
+
+            form.scout = {
+                loading: true
+            };
+
+            scoutReports.get(targetId).catch(() => ({error: true})).then(function (result) {
+                // another target was chosen meanwhile.
+                if (form.targetId !== targetId) {
+                    return;
+                }
+
+                form.scout = result || {
+                    empty: true
+                };
+
+                if (form.scout.units) {
+                    form.defense.units = Object.assign({}, form.scout.units);
+                    form.scout.unitsDay = utils.formatDate(form.scout.unitsDate, 'HH:mm dd/MM');
+                }
+
+                if (form.scout.wallDate) {
+                    form.defense.wall = form.scout.wall;
+                    form.scout.wallDay = utils.formatDate(form.scout.wallDate, 'HH:mm dd/MM');
+                }
+
+                showDefense();
+                update($scope);
+                $scope.refresh();
+            });
+        };
+
+        const setTarget = function (rows) {
+            const targetId = rows.length ? rows[0].target.id : false;
+
+            if (targetId && targetId !== form.targetId) {
+                // the defense typed for the other village doesn't count here.
+                if (form.targetId) {
+                    form.defense.units = {};
+                    form.defense.wall = 0;
+                }
+
+                form.targetId = targetId;
+                $scope.loadScout();
+            }
+        };
+
+        showDefense();
+
+        $scope.setType = function (type) {
+            form.type = type;
+            form.rows = [];
+            useDefaultUnits();
+        };
+
+        $scope.toggleUnit = function (unit) {
+            form.units[unit] = !form.units[unit];
+        };
+
+        const getWorldId = () => modelDataService.getSelectedCharacter().getWorldId();
+
+        /**
+         * The time goes without the offset of this computer.
+         */
+        $scope.shareCode = function () {
+            $scope.message = false;
+
+            try {
+                const target = attackPlanner.parseTarget(form.coords);
+
+                form.code = planCode.encode({
+                    world: getWorldId(),
+                    x: target.x,
+                    y: target.y,
+                    arrive: attackPlanner.parseArrive(form.date) - utils.getTimeOffset(),
+                    type: $scope.selectedTab === 'nobles' ? 'attack' : form.type
+                });
+            } catch (error) {
+                $scope.message = typeof error === 'string' ? error : 'error_code';
+            }
+        };
+
+        $scope.useCode = function () {
+            $scope.message = false;
+
+            try {
+                const plan = planCode.decode(form.code);
+
+                if (plan.world !== getWorldId()) {
+                    throw 'error_world';
+                }
+
+                if ($scope.selectedTab === 'plan' && plan.type !== form.type) {
+                    $scope.setType(plan.type);
+                }
+
+                form.coords = plan.x + '|' + plan.y;
+                form.date = attackPlanner.formatTime(plan.arrive + utils.getTimeOffset());
+                $scope.calculate();
+            } catch (error) {
+                $scope.message = typeof error === 'string' ? error : 'error_code';
+            }
+        };
+
+        $scope.calculate = function () {
+            const nobles = $scope.selectedTab === 'nobles';
+
+            settings.setAll(settings.decode($scope.settings));
+
+            if (nobles) {
+                form.train = [];
+                run(attackPlanner.getNobleTrain(form), function (rows) {
+                    form.train = rows;
+                    setTarget(rows);
+                });
+            } else {
+                form.rows = [];
+                run(attackPlanner.getPlan({
+                    coords: form.coords,
+                    date: form.date,
+                    type: form.type,
+                    units: Object.keys(form.units).filter((unit) => form.units[unit])
+                }), function (rows) {
+                    form.rows = rows;
+                    setTarget(rows);
+                });
+            }
+        };
+
+        $scope.schedule = function () {
+            run(attackPlanner.schedule($scope.selectedTab === 'nobles' ? form.train : form.rows), function (amount) {
+                utils.notif('success', amount + ' ' + text('scheduled_notif'));
+            });
+        };
+
+        $scope.startCommander = function () {
+            commandQueue.start();
+            update($scope);
+        };
+    };
+
+    return function () {
+        const openWindow = moduleWindow({
+            id: 'attack_planner',
+            title: 'Planner',
+            order: 35,
+            tab: 'plan',
+            module: attackPlanner,
+            SETTINGS: SETTINGS,
+            SETTINGS_MAP: SETTINGS_MAP,
+            template: `___attack_planner_html_main`,
+            style: '___attack_planner_css_style',
+            refresh: 1000,
+            extend: function ($scope) {
+                if (!$scope.form) {
+                    setup($scope);
+                }
+
+                update($scope);
+            }
+        });
+
+        attackPlanner.openWith = function (target) {
+            if (!form) {
+                form = createForm();
+                useDefaultUnits();
+            }
+
+            form.coords = target.x + '|' + target.y;
+            form.rows = [];
+            form.train = [];
+            openWindow();
+        };
+    };
+});

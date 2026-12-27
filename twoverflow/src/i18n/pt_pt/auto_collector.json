@@ -1,0 +1,7 @@
+{
+    "auto_collector": {
+        "description": "Recolha automática do Depósito de Recursos e da Segunda Aldeia.",
+        "activated": "Recolha automática ligada",
+        "deactivated": "Recolha automática desligada"
+    }
+}

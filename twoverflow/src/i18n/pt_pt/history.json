@@ -1,0 +1,16 @@
+{
+    "history": {
+        "points": "Pontos",
+        "troops": "Tropas",
+        "resources": "Recursos",
+        "farm": "Farm",
+        "points_title": "Pontos do jogador",
+        "troops_title": "Tropas, em aprovisionamento",
+        "resources_title": "Recursos em todas as aldeias",
+        "farm_title": "Recursos do Farm em 24 horas (estimativa)",
+        "since": "desde",
+        "day": "Dia",
+        "hint": "Um valor por dia, o último enquanto o jogo esteve aberto. Só conta a partir desta versão.",
+        "close": "Fechar"
+    }
+}

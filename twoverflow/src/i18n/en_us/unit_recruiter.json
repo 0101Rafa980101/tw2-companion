@@ -1,0 +1,19 @@
+{
+    "unit_recruiter": {
+        "first_title": "First group",
+        "second_title": "Second group",
+        "group": "Villages of the group",
+        "food": "Provisions needed",
+        "model_offensive": "Offensive example",
+        "model_defensive": "Defensive example",
+        "hint": "Number of units wanted in each village, counting the ones outside. It recruits the most delayed unit first and stops when all are reached.",
+        "priorize_builder": "Keep the resources of the next building of the Builder",
+        "preserve_wood": "Preserve wood",
+        "preserve_clay": "Preserve clay",
+        "preserve_iron": "Preserve iron",
+        "preserve_food": "Preserve provisions",
+        "batch_size": "Units per order (at most)",
+        "check_interval": "Interval: check villages every",
+        "no_logs": "Nothing recruited yet."
+    }
+}

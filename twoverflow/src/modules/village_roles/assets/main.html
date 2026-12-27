@@ -1,0 +1,44 @@
+<div id="two-village-roles" class="win-content two-window">
+    <header class="win-head">
+        <h2>{{ 'roles' | i18n:loc.ale:'menu' }}</h2>
+        <ul class="list-btn">
+            <li><a href="#" class="size-34x34 btn-red icon-26x26-close" ng-click="closeWindow()"></a></li>
+        </ul>
+    </header>
+    <div class="win-main" scrollbar="">
+        <div class="box-paper footer">
+            <div class="scroll-wrap">
+                <p class="intro">{{ 'intro' | i18n:loc.ale:'village_roles' }}</p>
+                <table class="tbl-border-light tbl-content tbl-medium-height">
+                    <tr ng-repeat="village in villages">
+                        <td><span class="ff-cell-fix"><b>{{ village.name }}</b> ({{ village.x }}|{{ village.y }})</span></td>
+                        <td width="330px" class="text-center"><a href="#" class="btn-border small-button" ng-repeat="role in roles" ng-class="{'btn-green': village.role === role, 'btn-orange': village.role !== role}" ng-click="setRole(village, role)">{{ 'role_' + (role || 'none') | i18n:loc.ale:'village_roles' }}</a></td>
+                    </tr>
+                </table>
+                    <table class="tbl-border-light tbl-content tbl-medium-height">
+                        <colgroup>
+                            <col>
+                            <col width="200px">
+                            <col width="60px">
+                        </colgroup>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'builder' | i18n:loc.ale:'village_roles' }}</span></td>
+                            <td><div switch-slider="" enabled="true" border="true" value="settings[SETTINGS.BUILDER]" vertical="false" size="'56x28'"></div></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'recruiter' | i18n:loc.ale:'village_roles' }}</span></td>
+                            <td><div switch-slider="" enabled="true" border="true" value="settings[SETTINGS.RECRUITER]" vertical="false" size="'56x28'"></div></td>
+                        </tr>
+                    </table>
+                <p class="hint">{{ 'hint' | i18n:loc.ale:'village_roles' }}</p>
+            </div>
+        </div>
+    </div>
+    <footer class="win-foot">
+        <ul class="list-btn list-center">
+            <li ng-show="selectedTab === 'settings'">
+                <a href="#" class="btn-border btn-orange" ng-click="saveSettings()">{{ 'save' | i18n:loc.ale:'common' }}</a>
+            </li>
+        </ul>
+    </footer>
+</div>

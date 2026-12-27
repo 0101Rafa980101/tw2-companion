@@ -1,0 +1,18 @@
+{
+    "settings_backup": {
+        "save_title": "Save",
+        "save_intro": "Saves the settings of all the modules, the sequences of the Building and the role of each village.",
+        "save_file": "Save to a file",
+        "copy": "Copy as text",
+        "copied": "Settings copied.",
+        "open_title": "Use in this world",
+        "open_intro": "Open the file, or paste the text, and press Apply. It replaces the settings that you have now.",
+        "open_file": "Open file",
+        "paste": "Paste the text here",
+        "restore": "Apply",
+        "applied": "Applied:",
+        "skipped": "Ignored:",
+        "other_world": "It is from another world: groups, presets and roles of the villages were not copied.",
+        "error_text": "This text is not a copy of the settings."
+    }
+}

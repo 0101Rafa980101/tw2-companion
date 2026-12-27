@@ -1,0 +1,43 @@
+<div id="two-history" class="win-content two-window">
+    <header class="win-head">
+        <h2>{{ 'history' | i18n:loc.ale:'menu' }}</h2>
+        <ul class="list-btn">
+            <li><a href="#" class="size-34x34 btn-red icon-26x26-close" ng-click="closeWindow()"></a></li>
+        </ul>
+    </header>
+    <div class="win-main" scrollbar="">
+        <div class="box-paper footer">
+            <div class="scroll-wrap">
+                <div class="choices">
+                    <a href="#" class="btn-border small-button" ng-repeat="item in metrics" ng-class="{'btn-green': metric === item, 'btn-orange': metric !== item}" ng-click="setMetric(item)">{{ item | i18n:loc.ale:'history' }}</a>
+                </div>
+                <h5 class="twx-section">{{ metric + '_title' | i18n:loc.ale:'history' }}</h5>
+                <p class="total"><b>{{ last.value | number }}</b> <span ng-show="bars.length > 1">({{ change >= 0 ? '+' : '' }}{{ change | number }} {{ 'since' | i18n:loc.ale:'history' }} {{ bars[0].date }})</span></p>
+                <div class="chart">
+                    <span class="scale">{{ highest | number }}</span>
+                    <div class="bar" ng-repeat="bar in bars" tooltip="" tooltip-content="{{ bar.date }}: {{ bar.value | number }}">
+                        <div class="fill" ng-style="{height: bar.height + '%'}"></div>
+                    </div>
+                </div>
+                <div class="axis"><span>{{ bars[0].day }}</span><span ng-show="bars.length > 1">{{ last.day }}</span></div>
+                <p class="hint">{{ 'hint' | i18n:loc.ale:'history' }}</p>
+                <table class="tbl-border-light tbl-content tbl-medium-height header-center">
+                    <thead><tr><th>{{ 'day' | i18n:loc.ale:'history' }}</th><th ng-repeat="item in metrics">{{ item | i18n:loc.ale:'history' }}</th></tr></thead>
+                    <tbody>
+                        <tr ng-repeat="day in days">
+                            <td class="text-center">{{ day.date }}</td>
+                            <td class="text-center" ng-repeat="item in metrics">{{ day[item] | number }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <footer class="win-foot">
+        <ul class="list-btn list-center">
+            <li>
+                <a href="#" class="btn-border btn-orange" ng-click="closeWindow()">{{ 'close' | i18n:loc.ale:'history' }}</a>
+            </li>
+        </ul>
+    </footer>
+</div>

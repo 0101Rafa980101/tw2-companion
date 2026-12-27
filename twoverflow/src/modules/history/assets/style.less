@@ -1,0 +1,66 @@
+#two-history {
+    input.textfield-border.fit,
+    span.select-wrapper {
+        width: 100%;
+    }
+
+    .range-container {
+        width: 250px;
+    }
+
+    .choices,
+    .total {
+        margin: 0 0 10px;
+        text-align: center;
+    }
+
+    .total b {
+        font-size: 20px;
+    }
+
+    .chart {
+        position: relative;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-start;
+        height: 170px;
+        padding-top: 20px;
+        border-bottom: 1px solid #8a6a43;
+    }
+
+    .scale {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        font-size: 12px;
+        border-bottom: 1px solid rgba(138, 106, 67, 0.35);
+    }
+
+    .bar {
+        display: flex;
+        flex: 1;
+        align-items: flex-end;
+        max-width: 24px;
+        height: 100%;
+        margin-right: 2px;
+
+        &:hover .fill {
+            background: #5c3205;
+        }
+    }
+
+    .fill {
+        width: 100%;
+        min-height: 2px;
+        background: #a05a12;
+        border-radius: 4px 4px 0 0;
+    }
+
+    .axis {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: 10px;
+        font-size: 12px;
+    }
+}

@@ -1,0 +1,18 @@
+{
+    "settings_backup": {
+        "save_title": "Guardar",
+        "save_intro": "Guarda as definições de todos os módulos, as sequências de construção e o modelo de cada aldeia.",
+        "save_file": "Guardar num ficheiro",
+        "copy": "Copiar como texto",
+        "copied": "Definições copiadas.",
+        "open_title": "Usar neste mundo",
+        "open_intro": "Abre o ficheiro, ou cola o texto, e carrega em Aplicar. Substitui as definições que tens agora.",
+        "open_file": "Abrir ficheiro",
+        "paste": "Cola aqui o texto",
+        "restore": "Aplicar",
+        "applied": "Aplicadas:",
+        "skipped": "Ignoradas:",
+        "other_world": "É de outro mundo: grupos, predefinições e modelos das aldeias não foram copiados.",
+        "error_text": "Este texto não é uma cópia das definições."
+    }
+}
