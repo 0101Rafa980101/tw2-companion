@@ -1,6 +1,6 @@
 {
   "name": "tw2-companion",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "updateUrl": "https://github.com/0101Rafa980101/tw2-companion/releases/latest/download",
   "private": true,
   "description": "Tribal Wars 2 com a Estratega TW2 dentro do jogo",
@@ -26,6 +26,7 @@
     "electron": "^45.8.2",
     "electron-builder": "^26.18.0",
     "lucide-react": "^1.96.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^5.9.3",

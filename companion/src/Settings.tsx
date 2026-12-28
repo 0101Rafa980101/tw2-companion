@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
+import qrcode from "qrcode-generator";
 import { parseBackup } from "./lib/store";
 import type { DiscordPrefs, Prefs, Root } from "./lib/store";
 import { DeleteButton, Row, Section, Toggle } from "./ui";
@@ -32,6 +33,41 @@ function DiscordSection({ toast, value, onChange }: { toast: Toast; value: Disco
       {WARNINGS.map(([key, title, sub]) => <Row key={key} title={title} sub={sub}><Toggle on={value[key]} label={`Discord: ${title}`} onChange={v => onChange({ [key]: v })}/></Row>)}
     </>}
     <p className="caption">Usa um canal só teu: as mensagens dizem que aldeias estão a ser atacadas. O endereço fica cifrado neste computador e não entra nas cópias.</p>
+  </Section>;
+}
+
+function Qr({ text }: { text: string }) {
+  const qr = qrcode(0, "M");
+  qr.addData(text);
+  qr.make();
+  const n = qr.getModuleCount();
+  let d = "";
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
+  // A margem branca faz parte do código: sem ela, algumas câmaras não o leem.
+  return <svg className="qr" role="img" aria-label="Código QR para o telemóvel" viewBox={`-4 -4 ${n + 8} ${n + 8}`} shapeRendering="crispEdges"><rect x="-4" y="-4" width={n + 8} height={n + 8} fill="#fff"/><path d={d} fill="#000"/></svg>;
+}
+
+function PhoneSection({ toast }: { toast: Toast }) {
+  const [phone, setPhone] = useState<{ on: boolean; links: string[]; error: string | null } | null>(null);
+  const [show, setShow] = useState(false);
+  const [index, setIndex] = useState(0);
+  useEffect(() => { void window.tw2?.phoneStatus().then(setPhone); }, []);
+  if (!phone) return null;
+  const link = phone.links[index] ?? phone.links[0];
+  const turn = async (on: boolean) => { const next = await (on ? window.tw2!.phoneRenew() : window.tw2!.phoneOff()); setPhone(next); setShow(on && !!next?.links.length); setIndex(0); };
+  const address = (l: string) => l.replace(/^http:\/\/|\/#.*$/g, "");
+  return <Section title="Ver no telemóvel">
+    <Row title="Página para o telemóvel" sub="Ataques, aldeias e o que está ligado, com um botão para parar tudo"><Toggle on={phone.on} label="Página para o telemóvel" onChange={on => void turn(on)}/></Row>
+    {phone.error && <Row dot="red" title="Não ficou ligada" sub={phone.error}/>}
+    {phone.on && !phone.error && !link && <Row dot="amber" title="Este computador não está em nenhuma rede" sub="Liga-o ao Wi-Fi ou ao cabo e volta a abrir as definições"/>}
+    {link && <Row title="Código para o telemóvel" sub="Quem o tiver entra na página. Um código novo deixa de fora os telemóveis antigos">
+      <button className="small" onClick={() => setShow(v => !v)}>{show ? "Esconder" : "Mostrar"}</button>
+      <button className="small" onClick={() => { if (confirm("Trocar o código? Os telemóveis que já entraram têm de ler o novo.")) void turn(true).then(() => toast("Código trocado")); }}>Trocar</button></Row>}
+    {link && show && <div className="qr-box"><Qr text={link}/><div>
+      <b>Aponta a câmara do telemóvel</b><small>O telemóvel tem de estar no mesmo Wi-Fi. Depois de abrir, podes guardar a página no ecrã inicial.</small>
+      {phone.links.length > 1 ? <label><small>Se não abrir, experimenta outro endereço:</small><select aria-label="Endereço deste computador" value={index} onChange={e => setIndex(Number(e.target.value))}>{phone.links.map((l, i) => <option key={l} value={i}>{address(l)}</option>)}</select></label> : <small>{address(link)}</small>}
+    </div></div>}
+    <p className="caption">Usa só no Wi-Fi de casa, nunca num público. Se o Windows perguntar, permite em redes privadas. O computador tem de estar ligado e com esta aplicação aberta.</p>
   </Section>;
 }
 
@@ -71,6 +107,7 @@ export function SettingsPanel({ root, setRoot, toast }: Props) {
       <p className="caption">Na primeira vez está tudo desligado: és tu que ligas cada parte. Jogam por ti, e as regras do jogo proíbem isso, com risco de bloqueio da conta. Não uses a extensão do browser ao mesmo tempo no mesmo mundo.</p>
     </Section>
     <DiscordSection toast={toast} value={prefs.discord} onChange={change => setRoot(r => ({ ...r, prefs: { ...r.prefs, discord: { ...r.prefs.discord, ...change } } }))}/>
+    <PhoneSection toast={toast}/>
     <Section title="Aplicação">
       <Row title="Abrir com o Windows" sub="Abre logo no mundo onde estavas"><Toggle on={prefs.autostart} label="Abrir com o Windows" onChange={autostart => setPrefs({ autostart })}/></Row>
       <Row title="Continuar junto ao relógio ao fechar" sub="O jogo e a Estratega TW2 continuam ligados. Para sair: botão direito no ícone"><Toggle on={prefs.closeToTray} label="Continuar junto ao relógio" onChange={closeToTray => setPrefs({ closeToTray })}/></Row>

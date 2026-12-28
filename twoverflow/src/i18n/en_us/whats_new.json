@@ -16,6 +16,7 @@
         "analysis": "Advanced analysis in the Planner: luck, wall, rams, minimum to win and what helps most.",
         "strategies": "The Planner has strategies: one by one, hidden among fakes, only fakes and demolish a building.",
         "weeks": "The History shows each village by week: farm, points and troops.",
-        "discord_choice": "In the app, choose the warnings that go to Discord. If the game freezes, it opens again by itself."
+        "discord_choice": "In the app, choose the warnings that go to Discord. If the game freezes, it opens again by itself.",
+        "phone": "In the app, you can see on your phone what is happening in the game, at home. Turn it on in the settings."
     }
 }

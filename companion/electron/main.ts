@@ -11,6 +11,7 @@ import { createBridge } from "./bridge";
 import type { Options } from "./bridge";
 import { sendDiscord, validWebhook } from "./discord";
 import { createGuard, TICK } from "./guard";
+import { createPhone, HOST } from "./phone";
 import { DISCORD, readDiscord, wantsEvent } from "./warnings";
 
 const GAME_PARTITION = "persist:tw2";
@@ -96,6 +97,22 @@ const bridge = createBridge({
   onSummary: (world, body) => { notify(`Resumo do dia em ${world}`, body); if (warnings.summary) void discord(`Resumo do dia em ${world}`, body); },
   onWorld: (id, name) => { worldNames.set(id, name); win?.webContents.send("world", { id, name }); },
   onResumed: (world, names) => notify(`${world}: voltei a ligar o que estava ligado`, `${names.length} ${names.length === 1 ? "parte" : "partes"} da Estratega TW2. Para parar tudo: botão direito no ícone junto ao relógio.`)
+});
+
+const phoneFile = () => path.join(app.getPath("userData"), "telemovel.bin");
+const phone = createPhone({
+  dist: path.join(__dirname, "../dist"), host: HOST,
+  load: () => { try { const t = safeStorage.decryptString(fs.readFileSync(phoneFile())); return /^[\w-]{20,100}$/.test(t) ? t : null; } catch { return null; } },
+  save: token => {
+    try {
+      if (token === null) { fs.rmSync(phoneFile(), { force: true }); return true; }
+      if (!safeStorage.isEncryptionAvailable()) return false;
+      fs.writeFileSync(phoneFile(), safeStorage.encryptString(token));
+      return true;
+    } catch { return false; }
+  },
+  state: async () => ({ version: app.getVersion(), worlds: await bridge.live() }),
+  stop: () => bridge.stopAll()
 });
 
 const loadEstratega = createLoader({
@@ -360,6 +377,10 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle("discord:status", event => isOurs(event) && readWebhook() !== null);
     ipcMain.handle("discord:set", (event, value: unknown) => isOurs(event) && saveWebhook(value));
     ipcMain.handle("discord:test", event => (isOurs(event) ? discord("Teste do TW2 Companion", "Os avisos de ataque chegam aqui.") : false));
+    ipcMain.handle("phone:status", event => (isOurs(event) ? phone.status() : null));
+    ipcMain.handle("phone:renew", event => (isOurs(event) ? phone.renew() : null));
+    ipcMain.handle("phone:off", event => (isOurs(event) ? phone.off() : null));
+    void phone.start();
     ipcMain.on("app:copies", event => {
       if (!isOurs(event)) return;
       const dir = path.join(app.getPath("userData"), "copias");

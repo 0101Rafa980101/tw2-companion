@@ -5,6 +5,17 @@ import path from "node:path";
 export type Status = { world: { id: string; name: string }; running: { label: string; name: string }[]; paused: string[]; events: GameEvent[]; /** Segundos sem ligação ao jogo. */ offline: number; /** Foi o servidor que a fechou. */ kicked: boolean };
 export type GameEvent = { type: "attack" | "full" | "stopped"; noble: boolean; title: string; body: string };
 export type Summary = { points: number; pointsChange: number | null; troopsChange: number | null; farm: number; built: number };
+export type LiveVillage = {
+  name: string; x: number; y: number; points: number; ready: boolean; storage: number; resources: number[]; food: number; troops: number;
+  jobs: { name: string; level: number; time: number }[]; next: string;
+};
+/** O que o telemóvel mostra de um mundo. Os tempos são quanto falta, em milissegundos. */
+export type Live = {
+  farm: number; attacksTotal: number; commandsTotal: number; commandsRunning: boolean; villages: LiveVillage[];
+  attacks: { noble: boolean; unit: string; player: string; origin: string; target: string; time: number }[];
+  commands: { type: string; origin: string; target: string; time: number; arrive: number }[];
+};
+export type LiveWorld = { world: string; running: string[]; paused: number; offline: number; live: Live | null };
 export type Options = { resume: boolean; summary: boolean; summaryHour: number };
 /** O que o bridge precisa de um separador do jogo. */
 export type Page = { id: number; executeJavaScript: (code: string) => Promise<unknown>; isDestroyed: () => boolean };
@@ -28,6 +39,26 @@ export function readStatus(raw: unknown): Status | null {
       paused: list(r.paused).filter((x): x is string => typeof x === "string" && LABEL.test(x)),
       events: list(r.events).map(obj).map((e): GameEvent => ({ type: e.type === "full" || e.type === "stopped" ? e.type : "attack", noble: e.noble === true, title: text(e.title, 120), body: text(e.body, 300) })).filter(e => e.title),
       offline: Math.max(0, num(r.offline) ?? 0), kicked: r.kicked === true
+    };
+  } catch {
+    return null;
+  }
+}
+
+export function readLive(raw: unknown): Live | null {
+  if (typeof raw !== "string" || raw.length > 2_000_000) return null;
+  try {
+    const r = obj(JSON.parse(raw)), n = (v: unknown) => num(v) ?? 0, items = (v: unknown, max: number) => (Array.isArray(v) ? v.slice(0, max) : []).map(obj);
+    if (!Array.isArray(r.villages)) return null;
+    return {
+      farm: n(r.farm), attacksTotal: n(r.attacksTotal), commandsTotal: n(r.commandsTotal), commandsRunning: r.commandsRunning === true,
+      attacks: items(r.attacks, 30).map(a => ({ noble: a.noble === true, unit: text(a.unit, 40), player: text(a.player, 60), origin: text(a.origin, 80), target: text(a.target, 80), time: n(a.time) })),
+      commands: items(r.commands, 30).map(a => ({ type: text(a.type, 20), origin: text(a.origin, 80), target: text(a.target, 80), time: n(a.time), arrive: n(a.arrive) })),
+      villages: items(r.villages, 500).map(v => ({
+        name: text(v.name, 60), x: n(v.x), y: n(v.y), points: n(v.points), ready: v.ready === true, storage: n(v.storage), food: n(v.food), troops: n(v.troops), next: text(v.next, 40),
+        resources: [0, 1, 2].map(i => n(Array.isArray(v.resources) ? (v.resources as unknown[])[i] : 0)),
+        jobs: items(v.jobs, 10).map(j => ({ name: text(j.name, 40), level: n(j.level), time: n(j.time) }))
+      }))
     };
   } catch {
     return null;
@@ -132,7 +163,22 @@ export function createBridge(c: Config) {
     }
   }
 
+  let live: { at: number; worlds: Promise<LiveWorld[]> } | null = null;
+  const readWorlds = () => Promise.all([...pages.values()].flatMap(p => (p.status && !p.page.isDestroyed() ? [(async (s: Status) => {
+    let timer: NodeJS.Timeout | undefined;
+    // Um separador bloqueado não responde: o telemóvel não pode ficar à espera dele.
+    const raw = await Promise.race([ask(p.page, "getLive()").catch(() => null), new Promise(r => { timer = setTimeout(r, 4000, null); })]);
+    clearTimeout(timer);
+    return { world: s.world.name, running: s.running.map(r => r.name), paused: s.paused.length, offline: s.offline, live: readLive(raw) };
+  })(p.status)] : [])));
+
   return {
+    /** Para o telemóvel. Com vários telemóveis abertos, o jogo só é perguntado uma vez. */
+    live(): Promise<LiveWorld[]> {
+      const at = now().getTime();
+      if (!live || Math.abs(at - live.at) > 3000) live = { at, worlds: readWorlds() };
+      return live.worlds;
+    },
     track(page: Page, key: string) { pages.set(page.id, { page, key, status: null, resumed: false, busy: false }); },
     untrack(id: number) { if (pages.delete(id)) c.onStatus(); },
     poll: () => Promise.all([...pages.keys()].map(poll)),
@@ -142,6 +188,7 @@ export function createBridge(c: Config) {
     async stopAll() {
       await Promise.all([...pages.values()].map(p => ask(p.page, "stopAll()").catch(() => null)));
       await this.poll();
+      live = null;
     }
   };
 }

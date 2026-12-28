@@ -8,8 +8,11 @@ define('two/appBridge', [
     'two/settingsBackup',
     'two/builderQueue',
     'two/farmOverflow',
+    'two/incomingAttacks',
+    'two/commandQueue',
     'two/utils',
     'queues/EventQueue',
+    'helper/time',
     'Lockr'
 ], function (
     interfaceOverflow,
@@ -18,8 +21,11 @@ define('two/appBridge', [
     settingsBackup,
     builderQueue,
     farmOverflow,
+    incomingAttacks,
+    commandQueue,
     utils,
     eventQueue,
+    timeHelper,
     Lockr
 ) {
     const EVENTS_LIMIT = 20;
@@ -29,6 +35,8 @@ define('two/appBridge', [
     const STORAGE_FREE = 0.9;
     const FULL_KEY = 'app_full_villages';
     const RESOURCES = ['wood', 'clay', 'iron'];
+    // the phone shows the first ones and how many there are.
+    const LIVE_LIMIT = 30;
 
     let initialized = false;
     let events = [];
@@ -147,6 +155,87 @@ define('two/appBridge', [
         return settingsBackup.create();
     };
 
+    const gameText = function (key, group) {
+        return $filter('i18n')(key, $rootScope.loc.ale, group);
+    };
+
+    const getLiveVillage = function (village) {
+        const unitData = modelDataService.getGameData().getUnitsObject();
+        const info = {
+            name: village.getName(),
+            x: village.getX(),
+            y: village.getY(),
+            points: village.getPoints() || 0,
+            ready: village.isReady()
+        };
+
+        if (!info.ready) {
+            return info;
+        }
+
+        if (!village.isInitialized()) {
+            villageService.initializeVillage(village);
+        }
+
+        const resources = village.getResources();
+        const computed = resources.getComputed();
+        const units = village.getUnitInfo().getUnits();
+        const plan = builderQueue.getVillagePlan(village.getId());
+
+        info.storage = resources.getMaxStorage();
+        info.resources = RESOURCES.map((type) => Math.floor(computed[type].currentStock));
+        info.food = Math.floor(computed.food.currentStock);
+        info.troops = 0;
+
+        for (const unit in units) {
+            info.troops += (units[unit].total || 0) * (unitData[unit] ? unitData[unit].food : 0);
+        }
+
+        info.jobs = village.getBuildingQueue().getQueue().map((job) => ({
+            name: gameText(job.building, 'building_names'),
+            level: job.level,
+            time: job.completedAt - Date.now()
+        }));
+        info.next = plan && plan.next ? gameText(plan.next, 'building_names') : '';
+
+        return info;
+    };
+
+    /**
+     * What the phone shows. The times are how long it takes, in milliseconds: the clock of the phone can be other.
+     */
+    appBridge.getLive = function () {
+        const attacks = incomingAttacks.getAll();
+        const commands = commandQueue.getWaitingCommands().slice().sort((a, b) => a.sendTime - b.sendTime);
+        const now = Date.now();
+        const gameNow = timeHelper.gameTime();
+
+        return {
+            farm: farmOverflow.getHaulStats(24).total,
+            attacksTotal: attacks.length,
+            attacks: attacks.slice(0, LIVE_LIMIT).map((attack) => ({
+                noble: attack.noble,
+                unit: attack.unit ? gameText(attack.unit, 'unit_names') : '',
+                player: attack.player,
+                origin: attack.origin,
+                target: attack.target,
+                time: attack.arrive - now
+            })),
+            commandsRunning: commandQueue.isRunning(),
+            commandsTotal: commands.length,
+            commands: commands.slice(0, LIVE_LIMIT).map((command) => ({
+                type: command.type,
+                origin: utils.genVillageLabel(command.origin),
+                target: utils.genVillageLabel(command.target),
+                time: command.sendTime - gameNow,
+                arrive: command.arriveTime - gameNow
+            })),
+            villages: Object.values(modelDataService.getSelectedCharacter().getVillages())
+                .map(getLiveVillage)
+                .sort((a, b) => a.name < b.name ? -1 : 1)
+        };
+    };
+
     /**
      * Numbers of the last day, for the message of the end of the day.
      */
@@ -168,6 +257,7 @@ define('two/appBridge', [
 
     appBridge.init = function () {
         initialized = true;
+        incomingAttacks.init();
 
         eventQueue.register(eventTypeProvider.ATTACK_ALERT_NEW, function (data) {
             addEvent({
@@ -203,7 +293,8 @@ define('two/appBridge', [
             stopAll: appBridge.stopAll,
             resume: appBridge.resume,
             backup: appBridge.backup,
-            getSummary: appBridge.getSummary
+            getSummary: appBridge.getSummary,
+            getLive: appBridge.getLive
         };
     };
 

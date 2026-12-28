@@ -26,6 +26,10 @@ declare global {
       discordStatus: () => Promise<boolean>;
       discordSet: (url: string | null) => Promise<boolean>;
       discordTest: () => Promise<boolean>;
+      phoneStatus: () => Promise<PhoneStatus | null>;
+      /** Liga, ou troca o código se já estava ligado. */
+      phoneRenew: () => Promise<PhoneStatus | null>;
+      phoneOff: () => Promise<PhoneStatus | null>;
       openCopies: () => void;
       previous: () => Promise<{ app: string | null; estratega: string | null; script: string } | null>;
       goBack: (kind: "app" | "estratega") => Promise<boolean>;
@@ -49,3 +53,5 @@ declare module "react" {
     }
   }
 }
+
+type PhoneStatus = { on: boolean; links: string[]; error: string | null };
