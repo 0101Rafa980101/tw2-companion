@@ -1,9 +1,9 @@
 {
   "name": "tw2-companion",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "updateUrl": "https://github.com/0101Rafa980101/tw2-companion/releases/latest/download",
   "private": true,
-  "description": "Companheiro de planeamento para Tribal Wars 2",
+  "description": "Tribal Wars 2 com a Estratega TW2 dentro do jogo",
   "author": "TW2 Companion",
   "license": "AGPL-3.0-only",
   "main": "dist-electron/main.js",

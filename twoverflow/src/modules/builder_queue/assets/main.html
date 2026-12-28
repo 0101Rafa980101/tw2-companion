@@ -36,6 +36,38 @@
         <div class="box-paper footer">
             <div class="scroll-wrap">
                 <div ng-show="selectedTab === TAB_TYPES.SETTINGS">
+                    <h5 class="twx-section">{{ 'villages_title' | i18n:loc.ale:'builder_queue' }}</h5>
+                    <table class="tbl-border-light tbl-striped villages-status">
+                        <colgroup>
+                            <col width="24%">
+                            <col width="26%">
+                            <col width="28%">
+                            <col>
+                        </colgroup>
+                        <tr>
+                            <th>{{ 'village' | i18n:loc.ale:'common' }}</th>
+                            <th>{{ 'settings_building_sequence' | i18n:loc.ale:'builder_queue' }}</th>
+                            <th>{{ 'villages_now' | i18n:loc.ale:'builder_queue' }}</th>
+                            <th>{{ 'villages_next' | i18n:loc.ale:'builder_queue' }}</th>
+                        </tr>
+                        <tr ng-repeat="village in villagesStatus track by village.id" ng-class="{'off': village.state === 'out'}">
+                            <td><a class="link" ng-click="openVillageInfo(village.id)"><b>{{ village.name }}</b></a><small>{{ village.x }}|{{ village.y }}</small></td>
+                            <td>
+                                <span ng-if="village.sequenceId"><b>{{ village.sequenceId }}</b><small>{{ 'villages_source_' + village.source | i18n:loc.ale:'builder_queue' }}</small><small ng-if="village.total">{{ village.done }}/{{ village.total }} ({{ village.done / village.total * 100 | number:0 }}%)</small></span>
+                                <span ng-if="!village.sequenceId">—</span>
+                            </td>
+                            <td>
+                                <div ng-repeat="job in village.jobs track by $index"><span class="building-icon icon-20x20-building-{{ job.building }}"></span> {{ job.building | i18n:loc.ale:'building_names' }} {{ job.level }}<small>{{ 'villages_until' | i18n:loc.ale:'builder_queue' }} {{ job.time | readableDateFilter:loc.ale:GAME_TIMEZONE:GAME_TIME_OFFSET }}</small></div>
+                                <span ng-if="!village.jobs.length">—</span>
+                            </td>
+                            <td>
+                                <div ng-if="village.next"><span class="building-icon icon-20x20-building-{{ village.next }}"></span> {{ village.next | i18n:loc.ale:'building_names' }}</div>
+                                <small>{{ 'villages_state_' + village.state | i18n:loc.ale:'builder_queue' }}</small>
+                            </td>
+                        </tr>
+                    </table>
+                    <p class="hint">{{ 'villages_note' | i18n:loc.ale:'builder_queue' }}</p>
+
                     <h5 class="twx-section">{{ 'settings' | i18n:loc.ale:'builder_queue' }}</h5>
                     <table class="settings tbl-border-light tbl-striped">
                         <colgroup>

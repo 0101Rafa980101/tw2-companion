@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from "react";
 import { RotateCw } from "lucide-react";
-import { GAME_URL } from "./lib/store";
+import { entryScript, isLanding } from "./lib/entry";
+import { GAME_URL, gameLink } from "./lib/store";
 
 type Props = {
   id: string; origin: string; active: boolean; muted: boolean; zoom: number;
@@ -12,6 +13,8 @@ export const GameView = memo(function GameView({ id, origin, active, muted, zoom
   const ref = useRef<GameWebview>(null);
   // O endereço inicial fica fixo: mudar o atributo src recarregava o jogo.
   const [src] = useState(origin);
+  // Só na primeira página: se fores à página inicial de propósito, ficas lá.
+  const entry = useRef(true);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -21,7 +24,12 @@ export const GameView = memo(function GameView({ id, origin, active, muted, zoom
     if (!view) return;
     const handlers: Record<string, (e: Event) => void> = {
       // Antes disto os métodos do webview lançam erro, por isso só agora fica disponível.
-      "dom-ready": () => { setReady(true); register(id, view); },
+      "dom-ready": () => {
+        setReady(true); register(id, view);
+        if (!entry.current) return;
+        entry.current = false;
+        if (isLanding(view.getURL())) view.executeJavaScript(entryScript(gameLink(src))).catch(() => undefined);
+      },
       "did-start-loading": () => { setLoading(true); setError(""); },
       "did-stop-loading": () => setLoading(false),
       "did-navigate": e => onNavigate(id, (e as Event & { url: string }).url),
@@ -37,7 +45,7 @@ export const GameView = memo(function GameView({ id, origin, active, muted, zoom
       for (const [name, fn] of Object.entries(handlers)) view.removeEventListener(name, fn);
       register(id, null);
     };
-  }, [id, onNavigate, register]);
+  }, [id, src, onNavigate, register]);
 
   useEffect(() => { if (ready) ref.current?.setAudioMuted(muted); }, [ready, muted]);
   useEffect(() => { if (ready) ref.current?.setZoomFactor(zoom); }, [ready, zoom, loading]);

@@ -50,7 +50,24 @@
         "clone_warn_changed_sequence_text": "A sequência que queres clonar foi alterada. Se aceitares, é clonada a versão antiga.",
         "clone_sequence": "Clonar sequência selecionada",
         "amount": "Quantidade",
-        "empty_sequence": "Sequência vazia"
+        "empty_sequence": "Sequência vazia",
+        "villages_title": "O que cada aldeia está a fazer",
+        "villages_now": "A construir agora",
+        "villages_next": "A seguir",
+        "villages_until": "até",
+        "villages_source_main": "sequência principal",
+        "villages_source_second": "sequência do segundo grupo",
+        "villages_source_role": "escolhida pelo papel da aldeia",
+        "villages_state_out": "Fora dos grupos escolhidos: aqui não constrói",
+        "villages_state_loading": "A ler a aldeia...",
+        "villages_state_last": "Com isto acaba a sequência",
+        "villages_state_done": "Sequência completa",
+        "villages_state_blocked": "Falta um requisito",
+        "villages_state_stopped": "O Construção está parado",
+        "villages_state_building": "Quando houver uma vaga livre",
+        "villages_state_starting": "Vai começar já",
+        "villages_state_resources": "À espera de recursos",
+        "villages_note": "Mostra o que está guardado. Se mudares algo em baixo, guarda para veres aqui."
     },
     "builder_queue_add_building_modal": {
         "title": "Adicionar novo edifício"

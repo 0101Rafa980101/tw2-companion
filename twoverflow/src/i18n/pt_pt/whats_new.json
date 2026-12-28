@@ -10,6 +10,9 @@
         "close": "Fechar",
         "plan_code": "Planeador: um código para atacarem ou apoiarem a dois, com chegada à mesma hora.",
         "app": "Aplicação TW2 Companion: volta a ligar o que estava ligado, avisos no telemóvel, resumo diário e cópias das definições.",
-        "battle_bonus": "Planeador: a previsão da batalha já conta com paladino, armas, fé, tribo, grão-mestre e noite."
+        "battle_bonus": "Planeador: a previsão da batalha já conta com paladino, armas, fé, tribo, grão-mestre e noite.",
+        "villages": "A Construção mostra o que cada aldeia está a construir, com que sequência e o que vem a seguir.",
+        "reports": "O Planeador tem um Simulador que lê as tuas batalhas dos relatórios e as compara com a conta.",
+        "analysis": "Análise avançada no Planeador: sorte, muralha, aríetes, mínimo para ganhar e o que mais ajuda."
     }
 }

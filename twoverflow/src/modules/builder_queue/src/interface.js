@@ -680,6 +680,9 @@ define('two/builderQueue/ui', [
                 disabled: true
             });
         },
+        updateVillages: function () {
+            $scope.villagesStatus = builderQueue.getVillagesStatus();
+        },
         updateSequences: function () {
             const sequences = settings.get(SETTINGS.BUILDING_SEQUENCES);
             
@@ -736,13 +739,16 @@ define('two/builderQueue/ui', [
             utils.notif('success', $filter('i18n')('sequence_removed', $rootScope.loc.ale, 'builder_queue', sequenceId));
         },
         saveSettings: function () {
+            eventHandlers.updateVillages();
             utils.notif('success', $filter('i18n')('settings_saved', $rootScope.loc.ale, 'builder_queue'));
         },
         started: function () {
             $scope.running = true;
+            eventHandlers.updateVillages();
         },
         stopped: function () {
             $scope.running = false;
+            eventHandlers.updateVillages();
         }
     };
 
@@ -814,6 +820,7 @@ define('two/builderQueue/ui', [
         settings.injectScope($scope);
         eventHandlers.updateGroups();
         eventHandlers.updateSequences();
+        eventHandlers.updateVillages();
 
         $scope.pagination.buildingSequence = {
             count: settingsView.buildingSequence.length,
@@ -850,6 +857,10 @@ define('two/builderQueue/ui', [
         eventScope.register(eventTypeProvider.BUILDING_LEVEL_CHANGED, eventHandlers.generateBuildingSequences, true);
         eventScope.register(eventTypeProvider.BUILDING_TEARING_DOWN, eventHandlers.generateBuildingSequences, true);
         eventScope.register(eventTypeProvider.VILLAGE_BUILDING_QUEUE_CHANGED, eventHandlers.generateBuildingSequences, true);
+        eventScope.register(eventTypeProvider.VILLAGE_BUILDING_QUEUE_CHANGED, eventHandlers.updateVillages, true);
+        eventScope.register(eventTypeProvider.BUILDING_LEVEL_CHANGED, eventHandlers.updateVillages, true);
+        eventScope.register(eventTypeProvider.GROUPS_VILLAGE_LINKED, eventHandlers.updateVillages, true);
+        eventScope.register(eventTypeProvider.GROUPS_VILLAGE_UNLINKED, eventHandlers.updateVillages, true);
         eventScope.register(eventTypeProvider.BUILDER_QUEUE_JOB_STARTED, eventHandlers.updateLogs);
         eventScope.register(eventTypeProvider.BUILDER_QUEUE_CLEAR_LOGS, eventHandlers.clearLogs);
         eventScope.register(eventTypeProvider.BUILDER_QUEUE_BUILDING_SEQUENCES_UPDATED, eventHandlers.buildingSequenceUpdate);

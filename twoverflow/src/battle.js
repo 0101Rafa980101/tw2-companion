@@ -228,18 +228,31 @@ define('two/battle', [], function () {
     /**
      * Attacks that arrive one after the other.
      *
-     * @return {{win: Boolean, attackerLoss: Number, defenderLoss: Number, wall: Number}} Losses in %.
+     * @return {Object} {win, attackerLoss, defenderLoss, wall}: losses in %. Also what was lost, in units and provisions.
      */
     const simulateAll = function (attacks, defender, options) {
         let left = defender;
         let wall = options.wall || 0;
         let win = false;
         let survivors = 0;
+        const attackerLost = {};
+        const defenderLost = {};
+        const steps = [];
 
         attacks.forEach(function (attack) {
             const result = simulate(attack, left, Object.assign({}, options, {
                 wall: wall
             }));
+
+            NAMES.forEach(function (name) {
+                attackerLost[name] = (attackerLost[name] || 0) + (attack[name] || 0) - result.attacker[name];
+            });
+            steps.push({
+                win: result.win,
+                attackerLoss: getFood(attack) ? Math.round(100 - getFood(result.attacker) / getFood(attack) * 100) : 0,
+                defenderLoss: getFood(left) ? Math.round(100 - getFood(result.defender) / getFood(left) * 100) : 0,
+                wall: result.wall
+            });
 
             left = result.defender;
             wall = result.wall;
@@ -250,7 +263,16 @@ define('two/battle', [], function () {
         const sent = attacks.reduce((sum, attack) => sum + getFood(attack), 0);
         const defense = getFood(defender);
 
+        NAMES.forEach(function (name) {
+            defenderLost[name] = (defender[name] || 0) - (left[name] || 0);
+        });
+
         return {
+            attackerFood: sent - survivors,
+            defenderFood: defense - getFood(left),
+            attackerLost: attackerLost,
+            defenderLost: defenderLost,
+            steps: steps,
             win: win,
             attackerLoss: sent ? Math.round(100 - survivors / sent * 100) : 0,
             defenderLoss: defense ? Math.round(100 - getFood(left) / defense * 100) : 0,

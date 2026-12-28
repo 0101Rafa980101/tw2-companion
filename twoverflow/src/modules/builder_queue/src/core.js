@@ -499,6 +499,71 @@ define('two/builderQueue', [
         };
     };
 
+    /**
+     * What is happening in every village: sequence, why it was chosen, what is
+     * being built and what comes next.
+     *
+     * @return {Array.<Object>}
+     */
+    builderQueue.getVillagesStatus = function () {
+        const included = getVillageIds();
+
+        return Object.values($player.getVillages()).map(function (village) {
+            const villageId = village.getId();
+            const status = {
+                id: villageId,
+                name: village.getName(),
+                x: village.getX(),
+                y: village.getY(),
+                jobs: [],
+                state: 'out'
+            };
+
+            if (!included.includes(villageId)) {
+                return status;
+            }
+
+            const plan = builderQueue.getVillagePlan(villageId);
+
+            status.sequenceId = getVillageSequenceId(villageId);
+            status.source = getRoleSequence(villageId)
+                ? 'role'
+                : status.sequenceId === localSettings[SETTINGS.SECOND_SEQUENCE] && getSecondGroupVillageIds().includes(villageId)
+                    ? 'second'
+                    : 'main';
+
+            if (!plan) {
+                status.state = 'loading';
+                return status;
+            }
+
+            const levels = village.buildingData.getBuildingLevels();
+            const steps = angular.copy(VILLAGE_BUILDINGS);
+            const queue = village.buildingQueue;
+
+            status.total = plan.sequence.length;
+            status.done = plan.sequence.filter((building) => ++steps[building] <= levels[building]).length;
+            status.jobs = queue.getQueue().map((job) => ({
+                building: job.building,
+                level: job.level,
+                time: job.time_completed
+            }));
+            status.next = plan.next;
+
+            if (!plan.next) {
+                status.state = status.done === status.total ? 'done' : status.jobs.length ? 'last' : 'blocked';
+            } else if (!running) {
+                status.state = 'stopped';
+            } else if (queue.getAmountJobs() >= queue.getUnlockedSlots()) {
+                status.state = 'building';
+            } else {
+                status.state = checkBuildingUpgradeability(village, plan.next) === UPGRADEABILITY_STATES.POSSIBLE ? 'starting' : 'resources';
+            }
+
+            return status;
+        });
+    };
+
     builderQueue.start = function () {
         if (!sequencesAvail) {
             eventQueue.trigger(eventTypeProvider.BUILDER_QUEUE_NO_SEQUENCES);

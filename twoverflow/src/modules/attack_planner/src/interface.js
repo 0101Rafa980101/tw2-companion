@@ -5,6 +5,8 @@ define('two/attackPlanner/ui', [
     'two/attackPlanner/settings/map',
     'two/battle',
     'two/scoutReports',
+    'two/battleReports',
+    'two/battleAnalysis',
     'two/planCode',
     'two/commandQueue',
     'two/utils',
@@ -17,6 +19,8 @@ define('two/attackPlanner/ui', [
     SETTINGS_MAP,
     battle,
     scoutReports,
+    battleReports,
+    battleAnalysis,
     planCode,
     commandQueue,
     utils,
@@ -70,6 +74,9 @@ define('two/attackPlanner/ui', [
                 grandmaster: false,
                 night: false
             },
+            attack: {},
+            reportId: false,
+            section: false,
             targetId: false,
             scout: false,
             defense: {
@@ -89,6 +96,72 @@ define('two/attackPlanner/ui', [
         });
     };
 
+    /**
+     * The attack typed by hand counts as a row of its own.
+     */
+    const getRows = function (tab) {
+        if (tab === 'nobles') {
+            return form.train;
+        }
+
+        if (tab !== 'battle') {
+            return form.rows;
+        }
+
+        const units = {};
+
+        for (const unit in form.attack) {
+            const amount = parseInt(form.attack[unit], 10) || 0;
+
+            if (amount > 0) {
+                units[unit] = amount;
+            }
+        }
+
+        return Object.keys(units).length ? [{
+            use: true,
+            type: 'attack',
+            kind: 'simulated',
+            units: units
+        }] : [];
+    };
+
+    const getLosses = function (attacks, result) {
+        const sum = (unit) => attacks.reduce((total, army) => total + (army[unit] || 0), 0);
+
+        return {
+            attacker: Object.keys(battle.UNITS).filter(sum).map((unit) => ({
+                unit: unit,
+                sent: sum(unit),
+                lost: result.normal.attackerLost[unit]
+            })),
+            defender: Object.keys(battle.UNITS).filter((unit) => result.input.units[unit]).map((unit) => ({
+                unit: unit,
+                sent: result.input.units[unit],
+                lost: result.normal.defenderLost[unit]
+            }))
+        };
+    };
+
+    let analysisKey;
+
+    /**
+     * The window updates every second: only calculate again when something changed.
+     */
+    const updateAnalysis = function ($scope) {
+        const input = form.section && $scope.battle && $scope.battle.input;
+        const key = input ? form.section + JSON.stringify(input) : '';
+
+        if (key === analysisKey && ($scope.analysis || !key)) {
+            return;
+        }
+
+        analysisKey = key;
+        $scope.analysis = !input ? false : form.section === 'units'
+            ? getLosses(input.attacks, $scope.battle)
+            : form.section === 'steps' ? $scope.battle.normal.steps : battleAnalysis.get(form.section, input);
+    };
+
     const update = function ($scope) {
         const now = attackPlanner.getNow();
 
@@ -99,7 +172,8 @@ define('two/attackPlanner/ui', [
         });
 
         $scope.commanderRunning = commandQueue.isRunning();
-        $scope.battle = attackPlanner.getBattle($scope.selectedTab === 'nobles' ? form.train : form.rows, form.defense, form.bonus);
+        $scope.battle = attackPlanner.getBattle(getRows($scope.selectedTab), form.defense, form.bonus);
+        updateAnalysis($scope);
         $scope.odds = battle.getNobleOdds(Math.max(1, Math.min(100, parseInt(form.loyalty, 10) || 100)), 6).map((odd) => Math.round(odd * 100));
     };
 
@@ -131,6 +205,72 @@ define('two/attackPlanner/ui', [
                 update($scope);
                 $scope.refresh();
             });
+        };
+
+        const showReports = function () {
+            $scope.reports = battleReports.getSaved();
+            $scope.accuracy = battleReports.getAccuracy($scope.reports);
+            $scope.reports.forEach(function (report) {
+                report.day = utils.formatDate(report.date, 'HH:mm dd/MM');
+            });
+        };
+
+        showReports();
+        $scope.sections = ['units', 'luck', 'help', 'min', 'rams', 'wall', 'steps'];
+        $scope.attackList = Object.keys(battle.UNITS).filter((unit) => units[unit] && unit !== UNIT_TYPES.KNIGHT && unit !== UNIT_TYPES.SNOB);
+
+        $scope.toggleSection = function (section) {
+            form.section = form.section === section ? false : section;
+            update($scope);
+        };
+
+        $scope.loadReports = function () {
+            if ($scope.readingReports) {
+                return;
+            }
+
+            $scope.readingReports = true;
+            $scope.reportsNews = false;
+            run(battleReports.load().then(function (amount) {
+                $scope.reportsNews = amount ? String(amount) : 'none';
+            }).finally(function () {
+                $scope.readingReports = false;
+                showReports();
+            }), function () {});
+        };
+
+        /**
+         * Copy a battle that happened to the simulator.
+         */
+        $scope.useReport = function (report) {
+            const options = report.options;
+            const guess = report.comparison ? report.comparison.calculated : {};
+
+            form.reportId = report.id;
+            form.attack = Object.assign({}, report.attacker.units);
+            form.defense.units = Object.assign({}, report.defender.units);
+            form.defense.wall = options.wall;
+            form.defense.morale = options.morale;
+            // another target was in the fields until now.
+            form.targetId = false;
+            form.scout = false;
+            form.bonus = {
+                attackPaladin: !!form.attack[UNIT_TYPES.KNIGHT],
+                attackWeapon: guess.attackWeapon || '',
+                attackWeaponLevel: String(guess.attackWeaponLevel || 1),
+                defensePaladin: !!form.defense.units[UNIT_TYPES.KNIGHT],
+                defenseWeapon: guess.defenseWeapon || '',
+                defenseWeaponLevel: String(guess.defenseWeaponLevel || 1),
+                faithAttack: String(options.faithAttack),
+                faithDefense: String(options.faithDefense),
+                tribe: String(options.tribe),
+                grandmaster: options.grandmaster,
+                night: options.night
+            };
+            delete form.attack[UNIT_TYPES.KNIGHT];
+            delete form.defense.units[UNIT_TYPES.KNIGHT];
+            showDefense();
+            update($scope);
         };
 
         const showDefense = function () {

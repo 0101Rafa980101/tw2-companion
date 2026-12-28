@@ -10,6 +10,9 @@
         "close": "Close",
         "plan_code": "Planner: a code to attack or support together, arriving at the same time.",
         "app": "TW2 Companion app: turns on again what was on, alerts on the phone, daily summary and backups of the settings.",
-        "battle_bonus": "Planner: the battle forecast now counts paladin, weapons, faith, tribe, grandmaster and night."
+        "battle_bonus": "Planner: the battle forecast now counts paladin, weapons, faith, tribe, grandmaster and night.",
+        "villages": "Builder shows what each village is building, with which sequence and what comes next.",
+        "reports": "The Planner has a Simulator that reads your battles from the reports and compares them with the calculation.",
+        "analysis": "Advanced analysis in the Planner: luck, wall, rams, minimum to win and what helps most."
     }
 }

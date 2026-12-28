@@ -38,7 +38,7 @@ function run (o) {
     const queue = {getAmountJobs: () => jobs.length, getUnlockedSlots: () => o.slots || 1, getQueue: () => jobs};
     const bd = {getBuildingLevels: () => L, getDataForBuilding: data};
     const res = {getMaxStorage: cap, getComputed: () => ({wood: {currentStock: st[0]}, clay: {currentStock: st[1]}, iron: {currentStock: st[2]}})};
-    const village = {getId: () => 7, checkReadyState: () => ({buildingQueue: true, buildings: true}), buildingQueue: queue, buildingData: bd, getBuildingData: () => bd, getResources: () => res, isInitialized: () => true};
+    const village = {getName: () => 'V', getX: () => 1, getY: () => 2, getId: () => 7, checkReadyState: () => ({buildingQueue: true, buildings: true}), buildingQueue: queue, buildingData: bd, getBuildingData: () => bd, getResources: () => res, isInitialized: () => true};
     let changed;
     const emit = (route, d, cb) => { sent++; at(now + (o.lag || 300), () => {
         if (state(d.building) !== 'possible' || jobs.length >= queue.getUnlockedSlots()) { rejected++; return cb({}); }
@@ -102,5 +102,14 @@ if (require.main === module) {
     r = run({orders: {A: ['hq', 'wood', 'clay', 'iron', 'farm', 'ware', 'rally', 'wood', 'wood']}, active: 'A', days: 1, group: 5, groupIds: [], duringAt: 36e5, during: (c, S, changed) => changed(null, {village_id: 7})}); ok('village out of the group is left alone', r.sent === 0);
     for (const group of [false, 5]) { r = run({orders: {A: ['hq', 'wood', 'clay', 'iron', 'farm', 'ware', 'rally', 'wood', 'wood'], S: ['hq', 'wood', 'clay', 'iron', 'farm', 'ware', 'rally', 'clay', 'clay']}, active: 'A', days: 1, second: 6, group, goal: 9}); ok('second group follows its own sequence' + (group ? ', also outside of the main group' : ''), r.L.clay === 3 && r.L.wood === 1, 'Poço ' + r.L.clay + ', Bosque ' + r.L.wood); }
     r = run({orders: {A: ['hq']}, active: 'A', goal: 1, days: 1}); ok('impossible sequence is refused', r.core.updateBuildingSequence('A', Array(31).fill('hq')) === 'invalid' && r.core.updateBuildingSequence('A', Array(30).fill('hq')) === 'saved');
+    let seen;
+    const start = ['hq', 'wood', 'clay', 'iron', 'farm', 'ware', 'rally', 'wood', 'clay'];
+    const look = (o) => { seen = null; run({orders: {A: start, S: start.concat('iron')}, active: 'A', days: 0.01, goal: 99, duringAt: 500, during: (c) => { seen = c.getVillagesStatus()[0]; }, ...o}); return seen; };
+    let v = look({}); ok('village status: building now and what is next', v.state === 'building' && v.source === 'main' && v.sequenceId === 'A' && v.jobs[0].building === 'wood' && v.jobs[0].level === 2 && v.next === 'clay' && v.done === 7 && v.total === 9, JSON.stringify(v));
+    v = look({second: 6}); ok('village status: second group', v.source === 'second' && v.sequenceId === 'S');
+    v = look({group: 5}); ok('village status: out of the groups', v.state === 'out' && !v.sequenceId);
+    v = look({stock: [0, 0, 0]}); ok('village status: waiting for resources', v.state === 'resources' && !v.jobs.length, v.state);
+    v = look({during: (c) => { c.stop(); seen = c.getVillagesStatus()[0]; c.start(); }}); ok('village status: stopped', v.state === 'stopped');
+    v = look({levels: {wood: 2, clay: 2}}); ok('village status: done', v.state === 'done' && v.done === v.total, v.state);
     process.exit(bad ? 1 : 0);
 }

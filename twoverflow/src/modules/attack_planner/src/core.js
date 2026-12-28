@@ -313,13 +313,13 @@ define('two/attackPlanner', [
      * @param {Array} rows
      * @param {Object} defense {units, wall, morale}
      * @param {Object} bonus Paladins, weapons, officer, tribe, faith and night.
-     * @return {Object} Result with the worst luck and with none.
+     * @return {Object|Boolean} {attacks, units, options} for the simulator, false without attacks.
      */
-    attackPlanner.getBattle = function (rows, defense, bonus) {
+    attackPlanner.getBattleInput = function (rows, defense, bonus) {
         const attacks = rows.filter((row) => (row.use || row.scheduled) && row.type === 'attack' && row.kind !== 'noble').map((row) => row.units);
         const units = {};
         const extra = bonus || {};
-        const getNumber = (value, standard) => value === undefined ? standard : parseInt(value, 10);
+        const getNumber = (value, standard) => value === undefined ? standard : parseFloat(value);
 
         if (!attacks.length) {
             return false;
@@ -342,8 +342,10 @@ define('two/attackPlanner', [
             });
         }
 
-        const getResult = function (luck) {
-            return battle.simulateAll(attacks, units, {
+        return {
+            attacks: attacks,
+            units: units,
+            options: {
                 attackWeapon: extra.attackWeapon,
                 attackWeaponLevel: getNumber(extra.attackWeaponLevel, 0),
                 defenseWeapon: extra.defenseWeapon,
@@ -351,18 +353,32 @@ define('two/attackPlanner', [
                 faithAttack: getNumber(extra.faithAttack, 100),
                 faithDefense: getNumber(extra.faithDefense, 100),
                 tribe: getNumber(extra.tribe, 0),
-                grandmaster: extra.grandmaster,
-                night: extra.night,
+                grandmaster: !!extra.grandmaster,
+                night: !!extra.night,
                 wall: Math.max(0, Math.min(20, parseInt(defense.wall, 10) || 0)),
                 morale: Math.max(1, Math.min(100, parseInt(defense.morale, 10) || 100)),
-                luck: luck
-            });
+                luck: 0
+            }
         };
+    };
 
-        const worst = getResult(battle.WORST_LUCK);
-        const normal = getResult(0);
+    /**
+     * @return {Object|Boolean} Result with the worst luck and with none.
+     */
+    attackPlanner.getBattle = function (rows, defense, bonus) {
+        const input = attackPlanner.getBattleInput(rows, defense, bonus);
+
+        if (!input) {
+            return false;
+        }
+
+        const worst = battle.simulateAll(input.attacks, input.units, Object.assign({}, input.options, {
+            luck: battle.WORST_LUCK
+        }));
+        const normal = battle.simulateAll(input.attacks, input.units, input.options);
 
         return {
+            input: input,
             verdict: worst.win ? 'win' : normal.win ? 'maybe' : 'lose',
             worst: worst,
             normal: normal

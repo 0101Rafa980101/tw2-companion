@@ -1,4 +1,4 @@
-import { app, BrowserWindow, clipboard, ipcMain, Menu, nativeImage, net, Notification, safeStorage, session, shell, Tray } from "electron";
+import { app, BrowserWindow, ipcMain, Menu, nativeImage, net, Notification, safeStorage, session, shell, Tray } from "electron";
 import type { IpcMainEvent, IpcMainInvokeEvent, WebContents, WebPreferences } from "electron";
 import fs from "node:fs";
 import path from "node:path";
@@ -12,20 +12,14 @@ import { sendDiscord, validWebhook } from "./discord";
 
 const GAME_PARTITION = "persist:tw2";
 const DEV_URL = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
-type PopupKind = "panel" | "mini";
 let win: BrowserWindow | null = null;
-const popups = new Map<PopupKind, BrowserWindow>();
 let tray: Tray | null = null;
 let quitting = false;
 let closeToTray = true;
-/** Definições > Estratega TW2 no jogo. */
 const APP_ID = "app.tw2companion";
+/** Definições > Estratega TW2 no jogo. */
 let estratega = true;
 let options: Options = { resume: true, summary: true, summaryHour: 22 };
-/** Só com o modo rápido aberto é que Ctrl+Enter e Ctrl+Espaço deixam de ir para o jogo. */
-let quickActive = false;
-/** Último estado publicado, para as janelas que abrem depois. */
-let lastState: string | null = null;
 
 function isAllowedGameUrl(rawUrl: string): boolean {
   try {
@@ -51,22 +45,6 @@ function secureGameContents(contents: WebContents) {
     if (isAllowedGameUrl(url)) return;
     event.preventDefault();
     openOutside(url);
-  });
-}
-
-/** Ctrl+0…9 funciona mesmo com o rato e o teclado dentro do jogo. */
-function listenShortcuts(contents: WebContents) {
-  contents.on("before-input-event", (event, input) => {
-    if (input.type !== "keyDown" || !input.control || input.alt || input.shift || input.meta) return;
-    const quick = quickActive ? { Enter: "done", NumpadEnter: "done", Space: "skip" }[input.code] : undefined;
-    if (quick) {
-      event.preventDefault();
-      if (!input.isAutoRepeat) win?.webContents.send("quick", quick);
-      return;
-    }
-    if (!/^Digit\d$/.test(input.code)) return;
-    event.preventDefault();
-    if (!input.isAutoRepeat) win?.webContents.send("shortcut", Number(input.code.slice(5)));
   });
 }
 
@@ -125,11 +103,6 @@ const shellPreferences = (webviewTag: boolean): WebPreferences => ({
   backgroundThrottling: false
 });
 
-function loadShell(target: BrowserWindow, view: "main" | PopupKind) {
-  if (DEV_URL) void target.loadURL(`${DEV_URL}?view=${view}`);
-  else void target.loadFile(path.join(__dirname, "../dist/index.html"), { query: { view } });
-}
-
 type WindowState = { width: number; height: number; maximized: boolean; trayHint: boolean };
 const stateFile = () => path.join(app.getPath("userData"), "window-state.json");
 
@@ -186,10 +159,9 @@ function createWindow() {
   // Não atrasar o encerramento do Windows.
   win.on("query-session-end", () => { quitting = true; });
   win.on("focus", () => win?.flashFrame(false));
-  win.on("closed", () => { win = null; for (const p of popups.values()) p.close(); });
+  win.on("closed", () => { win = null; });
 
   guardShell(win.webContents);
-  listenShortcuts(win.webContents);
   win.webContents.on("will-attach-webview", (event, prefs, params) => {
     delete prefs.preload;
     prefs.nodeIntegration = false;
@@ -199,27 +171,9 @@ function createWindow() {
     prefs.backgroundThrottling = false;
     if (!isAllowedGameUrl(params.src) || params.partition !== GAME_PARTITION) event.preventDefault();
   });
-  win.webContents.on("did-attach-webview", (_event, guest) => { secureGameContents(guest); listenShortcuts(guest); loadEstratega(guest); });
-  loadShell(win, "main");
-}
-
-function openPopup(kind: PopupKind) {
-  const existing = popups.get(kind);
-  if (existing) { existing.show(); existing.focus(); return; }
-  const mini = kind === "mini";
-  const popup = new BrowserWindow({
-    ...(mini
-      ? { width: 300, height: 92, resizable: false, maximizable: false, minimizable: false, fullscreenable: false, frame: false, alwaysOnTop: true, skipTaskbar: true }
-      : { width: 620, height: 860, minWidth: 460, minHeight: 420, titleBarStyle: "hidden" as const, titleBarOverlay: { color: "#0b0b0b", symbolColor: "#d6d6d6", height: 39 } }),
-    title: mini ? "Mini contador" : "TW2 Companion: painel", backgroundColor: "#0b0b0b", autoHideMenuBar: true, show: false,
-    webPreferences: shellPreferences(false)
-  });
-  if (mini) popup.setAlwaysOnTop(true, "screen-saver");
-  popups.set(kind, popup);
-  popup.once("ready-to-show", () => popup.show());
-  popup.on("closed", () => popups.delete(kind));
-  guardShell(popup.webContents);
-  loadShell(popup, kind);
+  win.webContents.on("did-attach-webview", (_event, guest) => { secureGameContents(guest); loadEstratega(guest); });
+  if (DEV_URL) void win.loadURL(DEV_URL);
+  else void win.loadFile(path.join(__dirname, "../dist/index.html"));
 }
 
 function notify(title: string, body: string) {
@@ -324,9 +278,9 @@ async function goBack(kind: unknown): Promise<boolean> {
   return true;
 }
 
-/** Só as nossas janelas podem falar com o processo principal. */
+/** Só a nossa janela pode falar com o processo principal: nunca a página do jogo. */
 function isOurs(event: IpcMainEvent | IpcMainInvokeEvent) {
-  return [win, ...popups.values()].some(w => w && !w.isDestroyed() && w.webContents === event.sender);
+  return win !== null && !win.isDestroyed() && win.webContents === event.sender;
 }
 
 function focusWindow() {
@@ -339,7 +293,8 @@ function focusWindow() {
 if (!app.requestSingleInstanceLock()) {
   app.quit();
 } else {
-  app.setAppUserModelId(APP_ID);
+  // Em desenvolvimento a identificação é outra: com a mesma, o Windows mostrava o ícone do Electron na barra de tarefas.
+  app.setAppUserModelId(app.isPackaged ? APP_ID : `${APP_ID}.dev`);
   app.on("second-instance", focusWindow);
   app.on("before-quit", () => { quitting = true; });
   void app.whenReady().then(async () => {
@@ -348,11 +303,6 @@ if (!app.requestSingleInstanceLock()) {
     const allowed = new Set(["fullscreen", "pointerLock", "clipboard-sanitized-write", "notifications"]);
     session.fromPartition(GAME_PARTITION).setPermissionRequestHandler((_contents, permission, done) => done(allowed.has(permission)));
 
-    ipcMain.on("app:notify", (event, title: unknown, body: unknown) => {
-      if (!isOurs(event) || typeof title !== "string" || typeof body !== "string") return;
-      if (win && !win.isFocused()) win.flashFrame(true);
-      notify(title, body);
-    });
     ipcMain.on("app:close-to-tray", (event, value: unknown) => { if (isOurs(event)) closeToTray = value === true; });
     ipcMain.on("app:estratega", (event, value: unknown) => { if (win && event.sender === win.webContents) estratega = value === true; });
     ipcMain.on("app:options", (event, value: unknown) => {
@@ -374,25 +324,6 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle("update:previous", event => (isOurs(event) ? previous() : null));
     ipcMain.handle("update:back", (event, kind: unknown) => (isOurs(event) ? goBack(kind) : false));
     setInterval(() => void bridge.poll(), 5000);
-    ipcMain.on("app:quick", (event, value: unknown) => { if (win && event.sender === win.webContents) quickActive = value === true; });
-    ipcMain.handle("app:copy", (event, text: unknown) => {
-      if (!isOurs(event) || typeof text !== "string" || text.length > 2_000_000) return false;
-      clipboard.writeText(text);
-      return true;
-    });
-    ipcMain.on("window:open", (event, kind: unknown) => { if (isOurs(event) && (kind === "panel" || kind === "mini")) openPopup(kind); });
-    ipcMain.on("window:main", (event, panel: unknown) => {
-      if (!isOurs(event)) return;
-      focusWindow();
-      if (typeof panel === "string") win?.webContents.send("panel", panel);
-    });
-    ipcMain.on("state:push", (event, json: unknown) => {
-      if (!isOurs(event) || typeof json !== "string") return;
-      lastState = json;
-      for (const w of [win, ...popups.values()]) if (w && !w.isDestroyed() && w.webContents !== event.sender) w.webContents.send("state", json);
-    });
-    ipcMain.handle("state:last", event => (isOurs(event) ? lastState : null));
-
     ipcMain.handle("update:check", async event => {
       if (!isOurs(event)) return null;
       await fetchOnline();

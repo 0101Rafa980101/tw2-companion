@@ -50,7 +50,24 @@
         "clone_warn_changed_sequence_text": "The sequence you are trying to clone was changed. If you accept, the old version will be cloned.",
         "clone_sequence": "Clone selected sequence",
         "amount": "Amount",
-        "empty_sequence": "Empty sequence"
+        "empty_sequence": "Empty sequence",
+        "villages_title": "What each village is doing",
+        "villages_now": "Building now",
+        "villages_next": "Next",
+        "villages_until": "until",
+        "villages_source_main": "main sequence",
+        "villages_source_second": "sequence of the second group",
+        "villages_source_role": "chosen by the village role",
+        "villages_state_out": "Out of the chosen groups: nothing is built here",
+        "villages_state_loading": "Reading the village...",
+        "villages_state_last": "This finishes the sequence",
+        "villages_state_done": "Sequence complete",
+        "villages_state_blocked": "Missing a requirement",
+        "villages_state_stopped": "Builder is stopped",
+        "villages_state_building": "When a slot is free",
+        "villages_state_starting": "About to start",
+        "villages_state_resources": "Waiting for resources",
+        "villages_note": "Shows the saved settings. If you change something below, save to see it here."
     },
     "builder_queue_add_building_modal": {
         "title": "Add new building"
