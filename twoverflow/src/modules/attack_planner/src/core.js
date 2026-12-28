@@ -3,11 +3,14 @@ define('two/attackPlanner', [
     'two/attackPlanner/settings',
     'two/attackPlanner/settings/map',
     'two/battle',
+    'two/attackStrategies',
+    'two/mapData',
     'two/commandQueue',
     'two/commandQueue/types/dates',
     'two/commandQueue/types/events',
     'two/utils',
     'conf/unitTypes',
+    'helper/math',
     'helper/time',
     'struct/MapData'
 ], function (
@@ -15,11 +18,14 @@ define('two/attackPlanner', [
     SETTINGS,
     SETTINGS_MAP,
     battle,
+    strategies,
+    twoMapData,
     commandQueue,
     DATE_TYPES,
     EVENT_CODES,
     utils,
     UNIT_TYPES,
+    $math,
     timeHelper,
     mapData
 ) {
@@ -106,6 +112,34 @@ define('two/attackPlanner', [
             }
         });
 
+        // what waits in the Commander already has its soldiers.
+        commandQueue.getWaitingCommands().forEach(function (command) {
+            if (command.origin.id !== village.getId()) {
+                return;
+            }
+
+            for (const name in command.units) {
+                const amount = command.units[name];
+
+                if (!units[name]) {
+                    continue;
+                }
+
+                if (amount === '*') {
+                    units[name] = 0;
+                } else if (amount < 0) {
+                    // negative: everything except this amount.
+                    units[name] = Math.min(units[name], -amount);
+                } else {
+                    units[name] = Math.max(0, units[name] - amount);
+                }
+
+                if (!units[name]) {
+                    delete units[name];
+                }
+            }
+        });
+
         return units;
     };
 
@@ -139,6 +173,38 @@ define('two/attackPlanner', [
             sendDate: formatTime(send),
             late: send <= getNow(),
             use: send > getNow()
+        };
+    };
+
+    const MAX_FAKE_TARGETS = 40;
+
+    /**
+     * @param {String} typed Any text with coordinates.
+     * @return {Promise} Villages, without the repeated, the own and the one of the real attack.
+     */
+    const getFakeTargets = async function (typed, coords) {
+        const own = modelDataService.getSelectedCharacter().getVillages();
+        const real = /^\D*(\d{2,3})\D+(\d{2,3})\D*$/.exec(coords || '');
+        const skip = real ? [real[1] + '|' + real[2]] : [];
+        const list = (String(typed || '').match(/\d{1,3}\s*\|\s*\d{1,3}/g) || []).map((text) => text.replace(/\s/g, '')).filter(function (text, i, all) {
+            return all.indexOf(text) === i && !skip.includes(text);
+        });
+
+        if (list.length > MAX_FAKE_TARGETS) {
+            throw 'error_too_many';
+        }
+
+        const targets = await Promise.all(list.map((text) => getTarget(text).catch(() => false)));
+        const valid = targets.filter((village) => village && !own[village.id]);
+
+        if (!valid.length) {
+            throw 'error_fake_targets';
+        }
+
+        return {
+            targets: valid,
+            // wrong coordinates or own villages.
+            ignored: list.length - valid.length
         };
     };
 
@@ -177,6 +243,70 @@ define('two/attackPlanner', [
 
             return rows.sort((a, b) => a.send - b.send);
         });
+    };
+
+    /**
+     * @param {Object} options {strategy, coords, date, units, gap, fake, demolish}
+     * @return {Promise} {rows, missing, ignored}, the first to leave on top.
+     */
+    attackPlanner.getStrategy = async function (options) {
+        const name = options.strategy;
+        const arrive = getArrive(options.date);
+        const needsFakes = name === 'fakes' || name === 'disguise';
+        const target = name === 'fakes' ? false : await getTarget(options.coords);
+        const fakes = needsFakes ? await getFakeTargets(options.fake.targets, name === 'fakes' ? '' : options.coords) : {targets: [], ignored: 0};
+        const names = Object.values(UNIT_TYPES).filter((unit) => unit !== UNIT_TYPES.SNOB && unit !== UNIT_TYPES.KNIGHT);
+        const plan = {
+            villages: getVillages().map((village) => ({
+                village: village,
+                home: getUnits(village, names)
+            })),
+            arrive: arrive,
+            createRow: createRow,
+            interval: settings.get(SETTINGS.NOBLE_INTERVAL),
+            clearGap: settings.get(SETTINGS.CLEAR_GAP),
+            random: Math.random
+        };
+        const result = name === 'fakes' ? strategies.fakes(plan, fakes.targets, options)
+            : name === 'disguise' ? strategies.disguise(plan, target, fakes.targets, options.units, options)
+                : strategies[name](plan, target, options.units, options);
+
+        if (!result.rows.length) {
+            throw 'error_troops';
+        }
+
+        result.rows.sort((a, b) => a.send - b.send);
+        result.ignored = fakes.ignored;
+
+        return result;
+    };
+
+    /**
+     * Villages of the same player, or of the same tribe, close to the target.
+     *
+     * @return {Promise} Coordinates.
+     */
+    attackPlanner.findFakeTargets = async function (coords, type, amount) {
+        const target = await getTarget(coords);
+        const player = modelDataService.getSelectedCharacter();
+        const field = type === 'tribe' ? 'tribe_id' : 'character_id';
+
+        if (!target.character_id) {
+            throw 'error_barbarian';
+        }
+
+        const villages = await new Promise((resolve) => twoMapData.load(resolve));
+        const found = villages.filter(function (village) {
+            return target[field] && village[field] === target[field] && village.id !== target.id && village.character_id !== player.getId();
+        }).sort(function (a, b) {
+            return $math.actualDistance(target, a) - $math.actualDistance(target, b);
+        }).slice(0, Math.max(1, Math.min(MAX_FAKE_TARGETS, parseInt(amount, 10) || 10)));
+
+        if (!found.length) {
+            throw 'error_no_found';
+        }
+
+        return found.map((village) => village.x + '|' + village.y);
     };
 
     /**
@@ -290,7 +420,8 @@ define('two/attackPlanner', [
                     DATE_TYPES.ARRIVE,
                     row.units,
                     {},
-                    row.type
+                    row.type,
+                    row.catapultTarget
                 ));
             }
         } catch (error) {
@@ -316,7 +447,10 @@ define('two/attackPlanner', [
      * @return {Object|Boolean} {attacks, units, options} for the simulator, false without attacks.
      */
     attackPlanner.getBattleInput = function (rows, defense, bonus) {
-        const attacks = rows.filter((row) => (row.use || row.scheduled) && row.type === 'attack' && row.kind !== 'noble').map((row) => row.units);
+        const attacks = rows.filter((row) => (row.use || row.scheduled) && row.type === 'attack' && row.kind !== 'noble' && row.kind !== 'fake')
+            // the battles happen by order of arrival.
+            .sort((a, b) => (a.arrive || 0) - (b.arrive || 0))
+            .map((row) => row.units);
         const units = {};
         const extra = bonus || {};
         const getNumber = (value, standard) => value === undefined ? standard : parseFloat(value);

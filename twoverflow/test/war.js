@@ -52,15 +52,18 @@ async function main () {
     ok('noble odds', JSON.stringify(B.getNobleOdds(100, 6).map((x) => Math.round(x * 100))) === '[0,0,1,84,100,100]');
 
     // ---- planner
-    const vs = {1: village(1, 500, 500, {axe: 4000, ram: 200, spear: 50, snob: 4}), 2: village(2, 510, 500, {light_cavalry: 900}, {away: {axe: 500}}), 3: village(3, 505, 505, {spear: 10})};
-    const planner = (stored, reject) => {
+    const own = {1: village(1, 500, 500, {axe: 4000, ram: 200, spear: 50, snob: 4}), 2: village(2, 510, 500, {light_cavalry: 900}, {away: {axe: 500}}), 3: village(3, 505, 505, {spear: 10})};
+    const towns = [[520, 500, 3, 4], [530, 500, 3, 4], [523, 500, 3, 4], [540, 500, 8, 4], [521, 500, 9, 4], [560, 500, null, null]].map(([x, y, c, t]) => ({id: x === 520 ? 77 : x * 1000 + y, x, y, character_id: c, tribe_id: t, name: 'T' + x}));
+    const town = (x, y) => x === 510 && y === 500 ? {id: 2, x, y, character_id: 9} : towns.find((v) => v.x === x && v.y === y) || null;
+    const planner = (stored, reject, vs = own, waiting = []) => {
         const added = [], removed = [];
-        const M = load(['battle.js', 'modules/attack_planner/src/settings.js', 'modules/attack_planner/src/core.js'], {
-            'struct/MapData': {loadTownDataAsync: (x, y, w, h, cb) => cb(x === 520 ? {id: 77, x, y, character_id: 3, tribe_id: 4} : null)}, 'two/commandQueue/types/dates': {ARRIVE: 'arrive'}, 'two/commandQueue/types/events': {COMMAND_REMOVED: 'removed'},
-            'two/commandQueue': {addCommand: async (...a) => { if (reject && added.length === reject) { throw 'x'; } added.push(a); return a; }, removeCommand: (c) => removed.push(c)}
+        const M = load(['battle.js', 'modules/attack_planner/src/strategies.js', 'modules/attack_planner/src/settings.js', 'modules/attack_planner/src/core.js'], {
+            'struct/MapData': {loadTownDataAsync: (x, y, w, h, cb) => cb(town(x, y))}, 'two/mapData': {load: (f) => f(towns)}, 'two/commandQueue/types/dates': {ARRIVE: 'arrive'}, 'two/commandQueue/types/events': {COMMAND_REMOVED: 'removed'},
+            'two/commandQueue': {getWaitingCommands: () => waiting, addCommand: async (...a) => { if (reject && added.length === reject) { throw 'x'; } added.push(a); return a; }, removeCommand: (c) => removed.push(c)}
         }, {modelDataService: model(vs, {g: [2]})}, {attack_planner_settings: stored || {}});
         const mod = M.out['two/attackPlanner']; mod.init(); return {mod, added, removed};
     };
+    const vs = own;
     let L = planner(), arrive = Math.ceil(Date.now() / 1000) * 1000 + 20 * 3600000, date = L.mod.formatTime(arrive);
     let rows = await L.mod.getPlan({coords: '(520|500)', date, type: 'attack', units: L.mod.OFFENSIVE_UNITS});
     ok('planner: each one leaves in time to arrive together', rows.length === 2 && rows.every((r) => r.send + travel(r.origin, r.target, r.units) === arrive) && rows[0].origin.id === 1, rows.map((r) => r.sendDate).join(' '));
@@ -75,6 +78,31 @@ async function main () {
         ok('planner: bonus of the attacker', [{attackPaladin: true, attackWeapon: 'axe', attackWeaponLevel: '3'}, {grandmaster: true}, {tribe: '10'}, {faithAttack: '110'}].every((b) => loss(b).attackerLoss < plain.attackerLoss), JSON.stringify(plain));
         ok('planner: bonus of the defender', [{defensePaladin: true, defenseWeapon: 'spear', defenseWeaponLevel: '3'}, {night: true}, {faithDefense: '110'}].every((b) => loss(b).attackerLoss > plain.attackerLoss)); ok('planner: the rows stay as they are', !attack[0].units.knight && JSON.stringify(loss({})) === JSON.stringify(plain)); }
     ok('planner: battle forecast', L.mod.getBattle(rows, {units: {spear: '10'}, wall: '0', morale: '100'}).verdict === 'win' && L.mod.getBattle(rows, {units: {spear: '90000'}, wall: '20', morale: '100'}).verdict === 'lose');
+    // ---- strategies
+    { const OFF = L.mod.OFFENSIVE_UNITS, sum = (list, id, u) => list.filter((x) => x.origin.id === id).reduce((n, x) => n + (x.units[u] || 0), 0);
+        const st = (strategy, o = {}, l = planner()) => l.mod.getStrategy({strategy, coords: '520|500', date, units: OFF, gap: '500', ...o, fake: {targets: '530|500, 523|500 530|500\n(540|500) 510|500 1|1 520|500', units: {ram: '1', axe: ''}, each: '1', train: '1', spread: '0', ...o.fake}, demolish: {building: 'wall', catapults: '50', escort: '100', waves: '4', clear: false, ...o.demolish}});
+        let s = await st('fakes'); ok('fakes: one for each village, without the wrong ones', s.rows.length === 4 && s.rows.every((x) => x.kind === 'fake' && x.arrive === arrive && x.units.ram === 1 && Object.keys(x.units).length === 1 && x.send + travel(x.origin, x.target, x.units) === arrive) && s.ignored === 2, s.rows.map((x) => x.target.x).join() + ' ignored ' + s.ignored);
+        s = await st('disguise', {fake: {each: '2', train: '4', units: {ram: '2', axe: '10'}}}); let real = s.rows.filter((x) => x.kind === 'real'), fk = s.rows.filter((x) => x.kind === 'fake');
+        ok('disguise: no soldier goes twice', fk.length === 24 && real.length === 2 && sum(s.rows, 1, 'ram') === 200 && sum(s.rows, 1, 'axe') === 4000 && !fk.some((x) => x.target.id === 77), real.map((x) => JSON.stringify(x.units)).join());
+        const one = fk.filter((x) => x.target.x === 523).map((x) => x.arrive - arrive).sort((a, b) => a - b); ok('disguise: a fake train', one.join() === '0,0,300,300,600,600,900,900', one.join());
+        ok('disguise: the forecast ignores the fakes', L.mod.getBattleInput(s.rows, {units: {}, wall: 0, morale: 100}).attacks.length === 2 && L.mod.getBattle(fk, {units: {}, wall: 0, morale: 100}) === false);
+        s = await st('fakes', {fake: {spread: '30', each: '5'}}); const off = s.rows.map((x) => (x.arrive - arrive) / 60000); ok('fakes: spread around the time', off.every((m) => Math.abs(m) <= 30) && new Set(off).size > 10 && s.rows.every((x) => x.arrive % 1000 === 0));
+        s = await st('fakes', {}, planner({}, 0, {1: village(1, 500, 500, {ram: 1}), 2: village(2, 510, 500, {ram: 5})})); ok('fakes: shared by the villages, then who has troops', sum(s.rows, 1, 'ram') === 1 && sum(s.rows, 2, 'ram') === 3 && !s.missing);
+        s = await st('fakes', {}, planner({}, 0, {1: village(1, 500, 500, {ram: 2})})); ok('fakes: says how many are missing', s.rows.length === 2 && s.missing === 3);
+        const big = {1: village(1, 500, 500, {axe: 9000, light_cavalry: 100}), 2: village(2, 501, 500, {axe: 100, ram: 300}), 3: village(3, 502, 500, {light_cavalry: 3000})};
+        s = await st('queue', {}, planner({}, 0, big)); const order = s.rows.slice().sort((a, b) => a.arrive - b.arrive); ok('queue: rams first, then the biggest', order.map((x) => x.origin.id).join() === '2,3,1' && order.map((x) => x.arrive - arrive).join() === '0,500,1000', order.map((x) => x.origin.id).join());
+        ok('queue: the forecast follows the arrival', !!L.mod.getBattleInput(s.rows, {units: {}, wall: 0}).attacks[0].ram && s.rows[0].send <= s.rows[1].send);
+        const cat = () => planner({}, 0, {1: village(1, 500, 500, {axe: 1000, catapult: 120, ram: 50}), 2: village(2, 501, 500, {axe: 90, catapult: 500}), 3: village(3, 502, 500, {axe: 100, catapult: 60})});
+        let l = cat(); s = await st('demolish', {demolish: {clear: true}}, l); const de = s.rows.filter((x) => x.kind === 'demolish'), cl = s.rows.filter((x) => x.kind === 'clear');
+        ok('demolish: attacks, target and what is missing', de.length === 3 && s.missing === 1 && de.every((x) => x.units.catapult === 50 && x.units.axe === 100 && x.catapultTarget === 'wall') && sum(s.rows, 1, 'catapult') === 120 && sum(s.rows, 1, 'axe') === 1000 && cl.every((x) => x.arrive === arrive - 1000) && de.map((x) => x.arrive - arrive).sort((a, b) => a - b).join() === '0,500,1000', de.length + ' ' + s.missing);
+        await l.mod.schedule(s.rows); ok('demolish: the Commander gets the building', l.added.length === s.rows.length && l.added.every((a) => a[4].catapult ? a[7] === 'wall' : a[7] === undefined));
+        const near = {date: L.mod.formatTime(Date.now() + 600000)};
+        ok('strategies: errors', await fails(st('fakes', {fake: {targets: 'x'}})) === 'error_fake_targets' && await fails(st('fakes', {fake: {units: {}}})) === 'error_fake_units' && await fails(st('fakes', {fake: {units: {catapult: 1}}})) === 'error_fake_troops' && await fails(st('demolish')) === 'error_catapults' && await fails(st('queue', near)) === 'error_all_late' && await fails(st('queue', {units: ['snob']})) === 'error_troops' && await fails(st('fakes', {fake: {targets: Array.from({length: 41}, (_, i) => (100 + i) + '|500').join(' ')}})) === 'error_too_many' && await fails(st('fakes', {date: 'x'})) === 'error_date');
+        { const w = [{origin: {id: 1}, units: {axe: 1500, ram: '*'}}, {origin: {id: 1}, units: {spear: -20}}, {origin: {id: 3}, units: {axe: 9}}], q = planner({}, 0, own, w);
+            const left = (await q.mod.getPlan({coords: '520|500', date, type: 'attack', units: ['axe', 'ram', 'spear']})).find((x) => x.origin.id === 1).units; ok('planner: what is scheduled is not used again', JSON.stringify(left) === JSON.stringify({axe: 2500, spear: 20}) && (await q.mod.getStrategy({strategy: 'queue', coords: '520|500', date, units: OFF, gap: 100})).rows.find((x) => x.origin.id === 1).units.axe === 2500, JSON.stringify(left)); }
+        ok('find: same player, closest first', (await L.mod.findFakeTargets('520|500', 'player', 10)).join() === '523|500,530|500' && (await L.mod.findFakeTargets('520|500', 'player', 1)).length === 1);
+        ok('find: same tribe, never mine', (await L.mod.findFakeTargets('520|500', 'tribe', 10)).join() === '523|500,530|500,540|500' && await fails(L.mod.findFakeTargets('560|500', 'player')) === 'error_barbarian');
+        ok('fakes: the target above is not needed', (await st('fakes', {coords: ''})).rows.length === 4); }
     const train = {coords: '520|500', date, villageId: 1, nobles: 4, escort: {axe: '100', light_cavalry: '0'}, clear: true};
     rows = await L.mod.getNobleTrain(train);
     const nobles = rows.filter((r) => r.kind === 'noble'), clear = rows.filter((r) => r.kind === 'clear');

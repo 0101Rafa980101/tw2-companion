@@ -50,6 +50,9 @@ export const GameView = memo(function GameView({ id, origin, active, muted, zoom
   useEffect(() => { if (ready) ref.current?.setAudioMuted(muted); }, [ready, muted]);
   useEffect(() => { if (ready) ref.current?.setZoomFactor(zoom); }, [ready, zoom, loading]);
 
+  // O jogo que não está à vista desenha menos, para não pesar.
+  useEffect(() => { if (ready && active && ref.current) window.tw2?.setActiveView(ref.current.getWebContentsId()); }, [ready, active]);
+
   return <div className={`game ${active ? "" : "hidden"}`}>
     {loading && <div className="loadbar"/>}
     <webview ref={ref} src={src} partition="persist:tw2"/>

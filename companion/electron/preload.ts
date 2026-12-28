@@ -10,6 +10,7 @@ function on<T>(channel: string, callback: (value: T) => void) {
 
 contextBridge.exposeInMainWorld("tw2", {
   setCloseToTray: (value: boolean) => ipcRenderer.send("app:close-to-tray", value),
+  setActiveView: (id: number) => ipcRenderer.send("app:active-view", id),
   setOptions: (value: unknown) => ipcRenderer.send("app:options", value),
   discordStatus: () => ipcRenderer.invoke("discord:status") as Promise<boolean>,
   discordSet: (url: string | null) => ipcRenderer.invoke("discord:set", url) as Promise<boolean>,

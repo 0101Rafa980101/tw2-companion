@@ -1,6 +1,6 @@
 {
   "name": "tw2-companion",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "updateUrl": "https://github.com/0101Rafa980101/tw2-companion/releases/latest/download",
   "private": true,
   "description": "Tribal Wars 2 com a Estratega TW2 dentro do jogo",
@@ -59,6 +59,10 @@
       "guid": "f20f5085-b61a-5b3c-9f07-95ff17d0fd16",
       "oneClick": false,
       "allowToChangeInstallationDirectory": true
-    }
+    },
+    "electronLanguages": [
+      "pt-PT",
+      "en-US"
+    ]
   }
 }

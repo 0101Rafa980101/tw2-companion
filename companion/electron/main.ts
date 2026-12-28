@@ -6,6 +6,7 @@ import { blockVersion, findUpdate, firstAttempt, isNewer, previousInstaller, run
 import type { Update } from "./updater";
 import { createLoader } from "./estratega";
 import { fetchUpdates, pickScript } from "./online";
+import { createFrames } from "./frames";
 import { createBridge } from "./bridge";
 import type { Options } from "./bridge";
 import { sendDiscord, validWebhook } from "./discord";
@@ -87,6 +88,8 @@ const loadEstratega = createLoader({
   onError: error => { console.error(error); notify("A Estratega TW2 não abriu", "Recarrega o separador do jogo. O jogo funciona na mesma sem ela."); }
 });
 
+const frames = createFrames(() => (win && !win.isDestroyed() ? win : null));
+
 function guardShell(contents: WebContents) {
   contents.setWindowOpenHandler(({ url }) => { openOutside(url); return { action: "deny" }; });
   contents.on("will-navigate", (event, url) => {
@@ -158,7 +161,8 @@ function createWindow() {
   });
   // Não atrasar o encerramento do Windows.
   win.on("query-session-end", () => { quitting = true; });
-  win.on("focus", () => win?.flashFrame(false));
+  win.on("focus", () => { win?.flashFrame(false); frames.apply(); });
+  for (const name of ["blur", "show", "hide", "minimize", "restore"] as const) win.on(name as "blur", () => frames.apply());
   win.on("closed", () => { win = null; });
 
   guardShell(win.webContents);
@@ -171,7 +175,7 @@ function createWindow() {
     prefs.backgroundThrottling = false;
     if (!isAllowedGameUrl(params.src) || params.partition !== GAME_PARTITION) event.preventDefault();
   });
-  win.webContents.on("did-attach-webview", (_event, guest) => { secureGameContents(guest); loadEstratega(guest); });
+  win.webContents.on("did-attach-webview", (_event, guest) => { secureGameContents(guest); frames.watch(guest); loadEstratega(guest); });
   if (DEV_URL) void win.loadURL(DEV_URL);
   else void win.loadFile(path.join(__dirname, "../dist/index.html"));
 }
@@ -304,6 +308,7 @@ if (!app.requestSingleInstanceLock()) {
     session.fromPartition(GAME_PARTITION).setPermissionRequestHandler((_contents, permission, done) => done(allowed.has(permission)));
 
     ipcMain.on("app:close-to-tray", (event, value: unknown) => { if (isOurs(event)) closeToTray = value === true; });
+    ipcMain.on("app:active-view", (event, value: unknown) => { if (isOurs(event) && Number.isInteger(value)) frames.setActive(value as number); });
     ipcMain.on("app:estratega", (event, value: unknown) => { if (win && event.sender === win.webContents) estratega = value === true; });
     ipcMain.on("app:options", (event, value: unknown) => {
       if (!win || event.sender !== win.webContents || !value || typeof value !== "object") return;

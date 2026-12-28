@@ -21,6 +21,7 @@ declare global {
     tw2?: {
       setCloseToTray: (value: boolean) => void;
       setEstratega: (value: boolean) => void;
+      setActiveView: (id: number) => void;
       setOptions: (value: { resume: boolean; summary: boolean; summaryHour: number; autostart: boolean }) => void;
       discordStatus: () => Promise<boolean>;
       discordSet: (url: string | null) => Promise<boolean>;

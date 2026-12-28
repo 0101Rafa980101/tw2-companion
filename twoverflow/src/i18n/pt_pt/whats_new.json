@@ -13,6 +13,7 @@
         "battle_bonus": "Planeador: a previsão da batalha já conta com paladino, armas, fé, tribo, grão-mestre e noite.",
         "villages": "A Construção mostra o que cada aldeia está a construir, com que sequência e o que vem a seguir.",
         "reports": "O Planeador tem um Simulador que lê as tuas batalhas dos relatórios e as compara com a conta.",
-        "analysis": "Análise avançada no Planeador: sorte, muralha, aríetes, mínimo para ganhar e o que mais ajuda."
+        "analysis": "Análise avançada no Planeador: sorte, muralha, aríetes, mínimo para ganhar e o que mais ajuda.",
+        "strategies": "O Planeador tem estratégias: em fila, escondido entre fakes, só fakes e demolir um edifício."
     }
 }

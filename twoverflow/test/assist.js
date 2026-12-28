@@ -15,7 +15,7 @@ function load (files, deps, globals = {}, store = {}, values = {}) {
     const define = (id, needs, fn) => { out[id] = fn(...needs.map((n) => { if (n in out) { return out[n]; } if (!(n in all)) { throw Error('dep ' + n); } return all[n]; })); };
     const g = {$rootScope: {loc: {ale: 'x'}, $on: (e, f) => { listeners[e] = f; }}, $filter: () => (k) => k, eventTypeProvider: EV, routeProvider: ROUTES, resourceService: {updateMaxStorage () {}}, setInterval () {}, setTimeout, clearTimeout, require: (n) => { if (!(n in all)) { throw Error(n); } return all[n]; }, ...globals};
     const names = Object.keys(g);
-    files.forEach((f) => new Function('define', ...names, fs.readFileSync(path.join(src, f), 'utf8').replace(/___overflow_version/g, '2.4.1'))(define, ...names.map((n) => g[n])));
+    files.forEach((f) => new Function('define', ...names, fs.readFileSync(path.join(src, f), 'utf8').replace(/___overflow_version/g, require('../package.json').version))(define, ...names.map((n) => g[n])));
     return {out, listeners};
 }
 

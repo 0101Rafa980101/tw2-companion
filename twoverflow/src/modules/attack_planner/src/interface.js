@@ -4,6 +4,7 @@ define('two/attackPlanner/ui', [
     'two/attackPlanner/settings',
     'two/attackPlanner/settings/map',
     'two/battle',
+    'two/attackStrategies',
     'two/scoutReports',
     'two/battleReports',
     'two/battleAnalysis',
@@ -18,6 +19,7 @@ define('two/attackPlanner/ui', [
     SETTINGS,
     SETTINGS_MAP,
     battle,
+    strategies,
     scoutReports,
     battleReports,
     battleAnalysis,
@@ -58,6 +60,26 @@ define('two/attackPlanner/ui', [
                 [UNIT_TYPES.LIGHT_CAVALRY]: 0
             },
             code: '',
+            strategy: 'together',
+            gap: 500,
+            fake: {
+                targets: '',
+                units: {
+                    [UNIT_TYPES.RAM]: 1
+                },
+                each: 1,
+                train: 1,
+                spread: 0,
+                amount: 10
+            },
+            demolish: {
+                building: 'headquarter',
+                catapults: 50,
+                escort: 100,
+                waves: 4,
+                clear: true
+            },
+            notes: false,
             clear: true,
             loyalty: 100,
             bonusOpen: false,
@@ -191,6 +213,12 @@ define('two/attackPlanner/ui', [
         $scope.nobleVillages = attackPlanner.getNobleVillages();
         $scope.weapons = battle.WEAPONS.filter((unit) => units[unit]);
         $scope.message = false;
+        $scope.strategies = strategies.LIST;
+        $scope.buildings = Object.keys(modelDataService.getGameData().getAttackableBuildings());
+
+        if (!$scope.buildings.includes(form.demolish.building)) {
+            form.demolish.building = $scope.buildings[0];
+        }
 
         if (!$scope.nobleVillages.some((village) => village.id === form.villageId)) {
             form.villageId = $scope.nobleVillages.length ? $scope.nobleVillages[0].id : false;
@@ -314,7 +342,8 @@ define('two/attackPlanner/ui', [
         };
 
         const setTarget = function (rows) {
-            const targetId = rows.length ? rows[0].target.id : false;
+            const main = rows.find((row) => row.kind !== 'fake');
+            const targetId = main ? main.target.id : false;
 
             if (targetId && targetId !== form.targetId) {
                 // the defense typed for the other village doesn't count here.
@@ -332,12 +361,35 @@ define('two/attackPlanner/ui', [
 
         $scope.setType = function (type) {
             form.type = type;
+            form.strategy = 'together';
             form.rows = [];
+            form.notes = false;
             useDefaultUnits();
         };
 
         $scope.toggleUnit = function (unit) {
             form.units[unit] = !form.units[unit];
+        };
+
+        $scope.setStrategy = function (strategy) {
+            form.strategy = strategy;
+            form.rows = [];
+            form.notes = false;
+            $scope.message = false;
+            update($scope);
+        };
+
+        $scope.findFakes = function (type) {
+            if ($scope.findingFakes) {
+                return;
+            }
+
+            $scope.findingFakes = true;
+            run(attackPlanner.findFakeTargets(form.coords, type, form.fake.amount).finally(function () {
+                $scope.findingFakes = false;
+            }), function (coords) {
+                form.fake.targets = coords.join(' ');
+            });
         };
 
         const getWorldId = () => modelDataService.getSelectedCharacter().getWorldId();
@@ -397,12 +449,31 @@ define('two/attackPlanner/ui', [
                     setTarget(rows);
                 });
             } else {
+                const units = Object.keys(form.units).filter((unit) => form.units[unit]);
+
                 form.rows = [];
+                form.notes = false;
+
+                if (form.type === 'attack' && form.strategy !== 'together') {
+                    run(attackPlanner.getStrategy(Object.assign({}, form, {
+                        units: units
+                    })), function (result) {
+                        form.rows = result.rows;
+                        form.notes = {
+                            missing: result.missing,
+                            ignored: result.ignored
+                        };
+                        setTarget(result.rows);
+                    });
+
+                    return;
+                }
+
                 run(attackPlanner.getPlan({
                     coords: form.coords,
                     date: form.date,
                     type: form.type,
-                    units: Object.keys(form.units).filter((unit) => form.units[unit])
+                    units: units
                 }), function (rows) {
                     form.rows = rows;
                     setTarget(rows);

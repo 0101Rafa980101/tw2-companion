@@ -49,6 +49,33 @@
                         <a href="#" class="btn-border small-button" ng-class="{'btn-green': form.type === 'support', 'btn-orange': form.type !== 'support'}" ng-click="setType('support')">{{ 'support' | i18n:loc.ale:'common' }}</a>
                         <span class="unit-toggle" ng-repeat="unit in unitList" ng-class="{on: form.units[unit]}" ng-click="toggleUnit(unit)"><span class="icon-34x34-unit-{{ unit }}" tooltip="" tooltip-content="{{ unit | i18n:loc.ale:'unit_names' }}"></span></span>
                     </div>
+                    <div ng-show="form.type === 'attack'">
+                        <div class="choices">
+                            <a href="#" class="btn-border small-button" ng-repeat="strategy in strategies" ng-class="{'btn-green': form.strategy === strategy, 'btn-orange': form.strategy !== strategy}" ng-click="setStrategy(strategy)">{{ 'st_' + strategy | i18n:loc.ale:'attack_planner' }}</a>
+                        </div>
+                        <p class="hint">{{ 'st_' + form.strategy + '_hint' | i18n:loc.ale:'attack_planner' }}</p>
+                        <div class="bonus" ng-show="form.strategy === 'fakes' || form.strategy === 'disguise'">
+                            <h6>{{ 'fake_targets' | i18n:loc.ale:'attack_planner' }}</h6>
+                            <textarea class="textfield-border" ng-model="form.fake.targets" placeholder="501|498 502|499"></textarea>
+                            <div class="choices">
+                                <a href="#" class="btn-border btn-orange small-button" ng-click="findFakes('player')">{{ 'fake_player' | i18n:loc.ale:'attack_planner' }}</a>
+                                <a href="#" class="btn-border btn-orange small-button" ng-click="findFakes('tribe')">{{ 'fake_tribe' | i18n:loc.ale:'attack_planner' }}</a>
+                                <span>{{ 'fake_amount' | i18n:loc.ale:'attack_planner' }} <input type="text" class="textfield-border text-center amount" ng-model="form.fake.amount"></span>
+                            </div>
+                            <p class="hint">{{ (findingFakes ? 'fake_finding' : 'fake_find_hint') | i18n:loc.ale:'attack_planner' }}</p>
+                            <h6>{{ 'fake_units' | i18n:loc.ale:'attack_planner' }}</h6>
+                            <div class="fields"><label ng-repeat="unit in attackList">{{ unit | i18n:loc.ale:'unit_names' }}<input type="text" class="textfield-border text-center" ng-model="form.fake.units[unit]"></label></div>
+                            <div class="fields"><label>{{ 'fake_each' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.fake.each"></label><label>{{ 'fake_train' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.fake.train"></label><label>{{ 'fake_spread' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.fake.spread"></label></div>
+                            <p class="hint">{{ 'fake_hint' | i18n:loc.ale:'attack_planner' }}</p>
+                        </div>
+                        <div class="bonus" ng-show="form.strategy === 'demolish'">
+                            <h6>{{ 'de_building' | i18n:loc.ale:'attack_planner' }}</h6>
+                            <div class="choices"><a href="#" class="btn-border small-button" ng-repeat="building in buildings" ng-class="{'btn-green': form.demolish.building === building, 'btn-orange': form.demolish.building !== building}" ng-click="form.demolish.building = building">{{ building | i18n:loc.ale:'building_names' }}</a></div>
+                            <div class="fields"><label>{{ 'de_waves' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.demolish.waves"></label><label>{{ 'de_catapults' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.demolish.catapults"></label><label>{{ 'de_escort' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.demolish.escort"></label></div>
+                            <div class="choices"><label><input type="checkbox" ng-model="form.demolish.clear"> {{ 'de_clear' | i18n:loc.ale:'attack_planner' }}</label></div>
+                        </div>
+                        <div class="fields" ng-show="form.strategy === 'queue' || form.strategy === 'demolish'"><label>{{ 'st_gap' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" ng-model="form.gap"></label></div>
+                    </div>
                 </div>
                 <div ng-show="selectedTab === 'nobles'">
                     <p class="intro">{{ 'nobles_intro' | i18n:loc.ale:'attack_planner' }}</p>
@@ -115,6 +142,7 @@
                 </div>
                 <p class="bad message" ng-show="message">{{ message | i18n:loc.ale:'attack_planner' }}</p>
                 <div ng-show="selectedTab === 'plan'">
+                    <p class="message" ng-show="form.notes.missing || form.notes.ignored"><span class="bad" ng-show="form.notes.missing">{{ form.notes.missing }} {{ (form.strategy === 'demolish' ? 'de_missing' : 'fake_missing') | i18n:loc.ale:'attack_planner' }} </span><span class="bad" ng-show="form.notes.ignored">{{ form.notes.ignored }} {{ 'fake_ignored' | i18n:loc.ale:'attack_planner' }}</span></p>
                     <table class="tbl-border-light tbl-content tbl-medium-height header-center" ng-show="form.rows.length">
                         <thead>
                             <tr>
@@ -127,7 +155,7 @@
                         <tbody>
                             <tr ng-repeat="row in form.rows" ng-class="{late: row.late && !row.scheduled}">
                                 <td class="text-center"><input type="checkbox" ng-model="row.use" ng-disabled="row.late || row.scheduled"></td>
-                                <td><b>{{ row.origin.name }}</b><br><span ng-show="row.kind === 'clear' || row.kind === 'noble'">{{ 'kind_' + row.kind | i18n:loc.ale:'attack_planner' }}</span></td>
+                                <td><b>{{ row.origin.name }}</b><span ng-show="row.kind === 'fake'"> → {{ row.target.name }} ({{ row.target.x }}|{{ row.target.y }})</span><br><span ng-show="row.kind !== 'attack' && row.kind !== 'support'">{{ 'kind_' + row.kind | i18n:loc.ale:'attack_planner' }}</span><span ng-show="row.catapultTarget">: {{ row.catapultTarget | i18n:loc.ale:'building_names' }}</span></td>
                                 <td class="units"><span ng-repeat="(unit, amount) in row.units"><span class="icon-20x20-unit-{{ unit }}"></span>{{ amount | number }}</span></td>
                                 <td class="text-center">{{ row.sendDate }}<br>
                                     <span class="good" ng-show="row.scheduled">{{ 'scheduled' | i18n:loc.ale:'attack_planner' }}</span>
