@@ -25,6 +25,7 @@ button.icon.danger:hover{color:#ff8a84}
 .tab:hover{background:#191919}.tab.active{background:#242424;color:#fff}
 .tab button{border:0;background:none!important;min-height:28px}
 .tab-name{min-width:0;flex:1;justify-content:flex-start;padding:0 4px 0 10px}
+.progress{padding:0 8px;color:var(--muted);font-size:12px;white-space:nowrap}
 .tab-name span{overflow:hidden;text-overflow:ellipsis}
 .tab-close{width:26px;padding:0;flex-shrink:0;color:#aaa}.tab-close:hover{color:#fff}
 .title-tools{display:flex;align-items:center;gap:2px;flex-shrink:0}

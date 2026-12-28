@@ -1,0 +1,8 @@
+{
+    "app_bridge": {
+        "storage_full": "Armazém cheio",
+        "wood": "madeira",
+        "clay": "argila",
+        "iron": "ferro"
+    }
+}

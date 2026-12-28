@@ -22,7 +22,7 @@ declare global {
       setCloseToTray: (value: boolean) => void;
       setEstratega: (value: boolean) => void;
       setActiveView: (id: number) => void;
-      setOptions: (value: { resume: boolean; summary: boolean; summaryHour: number; autostart: boolean }) => void;
+      setOptions: (value: { resume: boolean; summary: boolean; summaryHour: number; autostart: boolean; discord: import("./lib/store").DiscordPrefs }) => void;
       discordStatus: () => Promise<boolean>;
       discordSet: (url: string | null) => Promise<boolean>;
       discordTest: () => Promise<boolean>;
@@ -31,7 +31,11 @@ declare global {
       goBack: (kind: "app" | "estratega") => Promise<boolean>;
       onWorld: (callback: (world: { id: number; name: string }) => void) => () => void;
       /** Versão nova pronta a instalar, ou null. */
-      checkUpdate: () => Promise<string | null>;
+      checkUpdate: () => Promise<{ version: string | null; ok: boolean } | null>;
+      onUpdateProgress: (callback: (progress: { version: string; percent: number } | null) => void) => () => void;
+      /** Ninguém está a olhar, ou a aplicação acabou de recarregar o jogo sozinha. */
+      unattended: (id: number) => Promise<boolean>;
+      sessionLost: (id: number) => void;
       installUpdate: () => Promise<boolean>;
       onUpdate: (callback: (version: string) => void) => () => void;
     };

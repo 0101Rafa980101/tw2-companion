@@ -14,6 +14,8 @@
         "villages": "Builder shows what each village is building, with which sequence and what comes next.",
         "reports": "The Planner has a Simulator that reads your battles from the reports and compares them with the calculation.",
         "analysis": "Advanced analysis in the Planner: luck, wall, rams, minimum to win and what helps most.",
-        "strategies": "The Planner has strategies: one by one, hidden among fakes, only fakes and demolish a building."
+        "strategies": "The Planner has strategies: one by one, hidden among fakes, only fakes and demolish a building.",
+        "weeks": "The History shows each village by week: farm, points and troops.",
+        "discord_choice": "In the app, choose the warnings that go to Discord. If the game freezes, it opens again by itself."
     }
 }

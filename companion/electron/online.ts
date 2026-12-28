@@ -42,15 +42,26 @@ function writeWhole(file: string, data: string | Uint8Array) {
   fs.renameSync(`${file}.tmp`, file);
 }
 
-async function download(base: string, it: Item, get: Fetch): Promise<Uint8Array> {
+type Progress = (version: string, percent: number) => void;
+async function download(base: string, it: Item, get: Fetch, onProgress?: Progress): Promise<Uint8Array> {
   const response = await get(`${base}/${it.file}`);
   if (!response.ok) throw new Error(`${it.file}: ${response.status}`);
-  const data = new Uint8Array(await response.arrayBuffer());
-  if (data.length !== it.size || sha512(data) !== it.sha512) throw new Error(`${it.file}: ficheiro diferente do assinado`);
+  const data = new Uint8Array(it.size), reader = response.body!.getReader();
+  let at = 0, shown = -1;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (at + value.length > it.size) { void reader.cancel(); throw new Error(`${it.file}: ficheiro diferente do assinado`); }
+    data.set(value, at);
+    at += value.length;
+    const percent = Math.floor(at / it.size * 100);
+    if (percent !== shown) onProgress?.(it.version, shown = percent);
+  }
+  if (at !== it.size || sha512(data) !== it.sha512) throw new Error(`${it.file}: ficheiro diferente do assinado`);
   return data;
 }
 
-type Options = { base: string; get: Fetch; appVersion: string; scriptVersion: string; updatesDir: string; scriptDir: string; key?: string };
+type Options = { base: string; get: Fetch; appVersion: string; scriptVersion: string; updatesDir: string; scriptDir: string; key?: string; onProgress?: Progress };
 
 /**
  * Descarrega o que houver de novo. O instalador vai para a pasta que o atualizador já vigia;
@@ -77,7 +88,7 @@ export async function fetchUpdates(o: Options): Promise<{ app: string | null; es
     const target = path.join(o.updatesDir, app.file);
     const have = fs.existsSync(target) && fs.statSync(target).size === app.size && sha512(fs.readFileSync(target)) === app.sha512;
     if (!have) {
-      const data = await download(base, app, o.get);
+      const data = await download(base, app, o.get, o.onProgress);
       // Fica só o instalador desta versão, para se poder voltar atrás.
       if (fs.existsSync(o.updatesDir)) for (const f of fs.readdirSync(o.updatesDir)) if (/^TW2-Companion-Setup-\d+\.\d+\.\d+\.exe$/.test(f) && f !== `TW2-Companion-Setup-${o.appVersion}.exe`) fs.rmSync(path.join(o.updatesDir, f), { force: true });
       writeWhole(target, data);

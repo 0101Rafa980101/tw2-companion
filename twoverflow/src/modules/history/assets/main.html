@@ -9,6 +9,33 @@
         <div class="box-paper footer">
             <div class="scroll-wrap">
                 <div class="choices">
+                    <a href="#" class="btn-border small-button" ng-class="{'btn-green': view === 'player', 'btn-orange': view !== 'player'}" ng-click="setView('player')">{{ 'view_player' | i18n:loc.ale:'history' }}</a>
+                    <a href="#" class="btn-border small-button" ng-class="{'btn-green': view === 'villages', 'btn-orange': view !== 'villages'}" ng-click="setView('villages')">{{ 'view_villages' | i18n:loc.ale:'history' }}</a>
+                </div>
+                <div ng-show="view === 'villages'">
+                    <div class="choices">
+                        <a href="#" class="btn-border small-button" ng-repeat="item in villageMetrics" ng-class="{'btn-green': villageMetric === item, 'btn-orange': villageMetric !== item}" ng-click="setVillageMetric(item)">{{ item | i18n:loc.ale:'history' }}</a>
+                    </div>
+                    <h5 class="twx-section">{{ 'weeks_' + villageMetric | i18n:loc.ale:'history' }}</h5>
+                    <table class="tbl-border-light tbl-content tbl-medium-height header-center">
+                        <thead><tr><th>{{ 'village' | i18n:loc.ale:'history' }}</th><th ng-repeat="week in weeks track by $index">{{ $last ? 'this_week' : 'week_of' | i18n:loc.ale:'history' }}<br>{{ week }}</th><th ng-show="villageMetric !== 'farm'">{{ 'now' | i18n:loc.ale:'history' }}</th></tr></thead>
+                        <tbody>
+                            <tr ng-repeat="village in villages">
+                                <td><b>{{ village.name }}</b></td>
+                                <td class="text-center" ng-repeat="value in village.values track by $index" ng-class="{bad: value < 0}"><span ng-show="value === null">–</span><span ng-show="value !== null">{{ villageMetric !== 'farm' && value > 0 ? '+' : '' }}{{ value | number }}</span></td>
+                                <td class="text-center" ng-show="villageMetric !== 'farm'">{{ village.now | number }}</td>
+                            </tr>
+                            <tr class="total-row" ng-show="villages.length > 1">
+                                <td><b>{{ 'total' | i18n:loc.ale:'history' }}</b></td>
+                                <td class="text-center" ng-repeat="value in totals track by $index"><b>{{ villageMetric !== 'farm' && value > 0 ? '+' : '' }}{{ value | number }}</b></td>
+                                <td ng-show="villageMetric !== 'farm'"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <p class="hint">{{ 'weeks_hint' | i18n:loc.ale:'history' }}</p>
+                </div>
+                <div ng-show="view === 'player'">
+                <div class="choices">
                     <a href="#" class="btn-border small-button" ng-repeat="item in metrics" ng-class="{'btn-green': metric === item, 'btn-orange': metric !== item}" ng-click="setMetric(item)">{{ item | i18n:loc.ale:'history' }}</a>
                 </div>
                 <h5 class="twx-section">{{ metric + '_title' | i18n:loc.ale:'history' }}</h5>
@@ -30,6 +57,7 @@
                         </tr>
                     </tbody>
                 </table>
+                </div>
             </div>
         </div>
     </div>

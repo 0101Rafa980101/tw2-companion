@@ -15,6 +15,9 @@ export const GameView = memo(function GameView({ id, origin, active, muted, zoom
   const [src] = useState(origin);
   // Só na primeira página: se fores à página inicial de propósito, ficas lá.
   const entry = useRef(true);
+  // O último mundo aberto neste separador, para voltar a ele se a sessão cair.
+  const world = useRef(gameLink(src));
+  const returns = useRef<number[]>([]);
   const [ready, setReady] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -26,13 +29,27 @@ export const GameView = memo(function GameView({ id, origin, active, muted, zoom
       // Antes disto os métodos do webview lançam erro, por isso só agora fica disponível.
       "dom-ready": () => {
         setReady(true); register(id, view);
-        if (!entry.current) return;
+        const first = entry.current, saved = world.current;
         entry.current = false;
-        if (isLanding(view.getURL())) view.executeJavaScript(entryScript(gameLink(src))).catch(() => undefined);
+        if (!isLanding(view.getURL())) return;
+        world.current = undefined;
+        if (!first && !saved) return;
+        void (async () => {
+          const guest = view.getWebContentsId(), alone = saved && await window.tw2?.unattended(guest);
+          if (!first && !alone) return;
+          if (alone) {
+            // Entrar e voltar a cair sem parar não resolve nada: à quarta vez numa hora, avisa.
+            returns.current = [...returns.current.filter(t => t > Date.now() - 3_600_000), Date.now()];
+            if (returns.current.length > 3) { window.tw2?.sessionLost(guest); return; }
+          }
+          const result: unknown = await view.executeJavaScript(entryScript(saved));
+          // «none»: a sessão está bem, o mundo é que já não está na lista.
+          if (alone && (result === "empty" || result === "timeout")) window.tw2?.sessionLost(guest);
+        })().catch(() => undefined);
       },
       "did-start-loading": () => { setLoading(true); setError(""); },
       "did-stop-loading": () => setLoading(false),
-      "did-navigate": e => onNavigate(id, (e as Event & { url: string }).url),
+      "did-navigate": e => { const { url } = e as Event & { url: string }; world.current = gameLink(url) ?? world.current; onNavigate(id, url); },
       "did-fail-load": e => {
         const { errorCode, errorDescription, isMainFrame } = e as Event & { errorCode: number; errorDescription: string; isMainFrame: boolean };
         // -3 é uma navegação cancelada (redirecionamentos do próprio site), não uma falha.

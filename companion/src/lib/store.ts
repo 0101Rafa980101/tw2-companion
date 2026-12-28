@@ -1,3 +1,5 @@
+/** Que avisos vão para o Discord. */
+export type DiscordPrefs = { attacks: "all" | "nobles" | "none"; full: boolean; stopped: boolean; session: boolean; summary: boolean };
 /** Preferências. As das versões antigas (`detect` e outras) ficam guardadas sem serem usadas. */
 export type Prefs = {
   openGameOnStart: boolean; closeToTray: boolean;
@@ -8,6 +10,7 @@ export type Prefs = {
   summary: boolean; summaryHour: number;
   /** Abrir a aplicação com o Windows. */
   autostart: boolean;
+  discord: DiscordPrefs;
   [old: string]: unknown;
 };
 /** `state` são as listas dos painéis que existiram até à 0.8: guardam-se tal como estão, para as cópias e para voltar atrás. */
@@ -17,7 +20,7 @@ export type Root = { version: 2; active: string; worlds: World[]; prefs: Prefs; 
 
 export const STORAGE_KEY = "tw2.root";
 export const V04_KEY = "tw2.state";
-export const DEFAULT_PREFS: Prefs = { openGameOnStart: true, closeToTray: true, estratega: true, resume: true, summary: true, summaryHour: 22, autostart: false };
+export const DEFAULT_PREFS: Prefs = { openGameOnStart: true, closeToTray: true, estratega: true, resume: true, summary: true, summaryHour: 22, autostart: false, discord: { attacks: "all", full: false, stopped: true, session: true, summary: true } };
 
 let counter = 0;
 export const uid = () => `${Date.now().toString(36)}-${(counter++).toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -32,8 +35,11 @@ export function sanitizePrefs(input: unknown): Prefs {
   const d = DEFAULT_PREFS;
   const flag = (key: string) => (typeof r[key] === "boolean" ? r[key] : d[key]) as boolean;
   const hour = r.summaryHour;
+  const w = isObject(r.discord) ? r.discord : {}, dw = d.discord;
+  const warn = (key: "full" | "stopped" | "session" | "summary") => (typeof w[key] === "boolean" ? w[key] : dw[key]);
   return {
     ...r, openGameOnStart: flag("openGameOnStart"), closeToTray: flag("closeToTray"), estratega: flag("estratega"),
+    discord: { attacks: w.attacks === "nobles" || w.attacks === "none" ? w.attacks : "all", full: warn("full"), stopped: warn("stopped"), session: warn("session"), summary: warn("summary") },
     resume: flag("resume"), summary: flag("summary"), autostart: flag("autostart"),
     summaryHour: typeof hour === "number" && Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : d.summaryHour
   };

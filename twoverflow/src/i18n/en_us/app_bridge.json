@@ -1,0 +1,8 @@
+{
+    "app_bridge": {
+        "storage_full": "Warehouse full",
+        "wood": "wood",
+        "clay": "clay",
+        "iron": "iron"
+    }
+}

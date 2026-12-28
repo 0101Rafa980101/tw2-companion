@@ -38,15 +38,17 @@ export default function App() {
   }, []);
 
   const [update, setUpdate] = useState<string | null>(null);
+  const [progress, setProgress] = useState<{ version: string; percent: number } | null>(null);
+  useEffect(() => window.tw2?.onUpdateProgress(setProgress), []);
   useEffect(() => {
-    void window.tw2?.checkUpdate().then(setUpdate);
+    void window.tw2?.checkUpdate().then(r => { if (r?.version) setUpdate(r.version); });
     return window.tw2?.onUpdate(setUpdate);
   }, []);
   const installUpdate = () => { void window.tw2?.installUpdate().then(ok => { if (!ok) { setUpdate(null); showToast("Não consegui instalar a atualização"); } }); };
   useEffect(() => { window.tw2?.setCloseToTray(prefs.closeToTray); }, [prefs.closeToTray]);
   useEffect(() => { window.tw2?.setEstratega(prefs.estratega); }, [prefs.estratega]);
-  const { resume, summary, summaryHour, autostart } = prefs;
-  useEffect(() => { window.tw2?.setOptions({ resume, summary, summaryHour, autostart }); }, [resume, summary, summaryHour, autostart]);
+  const { resume, summary, summaryHour, autostart, discord } = prefs;
+  useEffect(() => { window.tw2?.setOptions({ resume, summary, summaryHour, autostart, discord }); }, [resume, summary, summaryHour, autostart, discord]);
   useEffect(() => window.tw2?.onWorld(({ id, name }) => {
     const tab = [...views.current].find(([, view]) => view.getWebContentsId() === id)?.[0];
     if (tab) setTabs(t => t.map(x => (x.id === tab ? { ...x, name } : x)));
@@ -90,6 +92,7 @@ export default function App() {
         </div>;
       })}<button className="icon" title="Novo separador" aria-label="Novo separador" onClick={newTab}><Plus size={16}/></button></div>
       <div className="title-tools">
+        {!update && progress && <span className="progress" title="Podes continuar a jogar">A descarregar {progress.version}: {progress.percent}%</span>}
         {update && <button className="small primary update" title="Fecha a app, instala e volta a abrir" onClick={installUpdate}>Atualizar para {update}</button>}
         <button className="icon" title="Voltar atrás" aria-label="Voltar atrás" disabled={!activeTab} onClick={() => page()?.goBack()}><ChevronLeft size={16}/></button>
         <button className="icon" title="Recarregar o jogo" aria-label="Recarregar o jogo" disabled={!activeTab} onClick={() => page()?.reload()}><RotateCw size={14}/></button>

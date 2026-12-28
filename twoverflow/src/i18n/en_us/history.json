@@ -11,6 +11,17 @@
         "since": "since",
         "day": "Day",
         "hint": "One value by day, the last one while the game was open. Starts to count from this version.",
-        "close": "Close"
+        "close": "Close",
+        "view_player": "All together",
+        "view_villages": "By village",
+        "village": "Village",
+        "now": "Now",
+        "total": "Total",
+        "this_week": "This week",
+        "week_of": "Week of",
+        "weeks_farm": "Farm of each week (estimate)",
+        "weeks_points": "Points gained each week",
+        "weeks_troops": "Change of the troops each week, in provisions",
+        "weeks_hint": "The weeks start on Monday. It only counts since this version and with the game open, so the first week is incomplete."
     }
 }

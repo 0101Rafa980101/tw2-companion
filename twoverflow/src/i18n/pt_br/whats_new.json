@@ -14,6 +14,8 @@
         "villages": "A Construção mostra o que cada aldeia está a construir, com que sequência e o que vem a seguir.",
         "reports": "O Planeador tem um Simulador que lê as tuas batalhas dos relatórios e as compara com a conta.",
         "analysis": "Análise avançada no Planeador: sorte, muralha, aríetes, mínimo para ganhar e o que mais ajuda.",
-        "strategies": "O Planeador tem estratégias: em fila, escondido entre fakes, só fakes e demolir um edifício."
+        "strategies": "O Planeador tem estratégias: em fila, escondido entre fakes, só fakes e demolir um edifício.",
+        "weeks": "O Histórico mostra a evolução semanal de cada aldeia: saque, pontos e tropas.",
+        "discord_choice": "Na aplicação, escolhes os avisos que vão para o Discord. Se o jogo bloquear, volta a abrir sozinho."
     }
 }

@@ -11,6 +11,17 @@
         "since": "desde",
         "day": "Dia",
         "hint": "Um valor por dia, o último enquanto o jogo esteve aberto. Só conta a partir desta versão.",
-        "close": "Fechar"
+        "close": "Fechar",
+        "view_player": "Todas juntas",
+        "view_villages": "Por aldeia",
+        "village": "Aldeia",
+        "now": "Agora",
+        "total": "Total",
+        "this_week": "Esta semana",
+        "week_of": "Semana de",
+        "weeks_farm": "Saque do Farm por semana (estimativa)",
+        "weeks_points": "Pontos ganhos por semana",
+        "weeks_troops": "Mudança das tropas por semana, em aprovisionamento",
+        "weeks_hint": "As semanas começam à segunda. Só conta a partir desta versão e com o jogo aberto, por isso a primeira semana aparece incompleta."
     }
 }

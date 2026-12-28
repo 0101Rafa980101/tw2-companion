@@ -36,6 +36,10 @@ describe("atualizações pela internet", () => {
     expect((await findUpdate(path.join(dir, "updates"), "0.7.1"))?.version).toBe("0.8.0");
     expect(script()).toEqual({ version: "2.4.0", code: "codigo 2.4.0" });
   });
+  it("mostra o progresso do instalador", async () => {
+    publish("0.8.0", "2.3.0"); const seen: string[] = [];
+    await fetchUpdates({ ...options(), onProgress: (v, p) => seen.push(`${v} ${p}`) }); expect(seen).toEqual(["0.8.0 100"]);
+  });
   it("só a Estratega nova: não descarrega o instalador", async () => {
     publish("0.7.1", "2.4.0"); await fetchUpdates(options());
     expect(asked).toEqual(["versions.json", "estratega-2.4.0.js"]);

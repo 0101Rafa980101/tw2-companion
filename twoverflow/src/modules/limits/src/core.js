@@ -8,6 +8,7 @@ define('two/limits', [
     'two/limits/settings/map',
     'two/ui',
     'two/utils',
+    'queues/EventQueue',
     'Lockr'
 ], function (
     Settings,
@@ -15,6 +16,7 @@ define('two/limits', [
     SETTINGS_MAP,
     interfaceOverflow,
     utils,
+    eventQueue,
     Lockr
 ) {
     const HOUR = 60 * 60 * 1000;
@@ -229,6 +231,10 @@ define('two/limits', [
         stopped[id] = now;
         switchModule(id, false);
         utils.notif('error', interfaceOverflow.getName(MODULES[id].label) + ': ' + text('stopped_errors'));
+        eventQueue.trigger(eventTypeProvider.LIMITS_STOPPED, {
+            name: interfaceOverflow.getName(MODULES[id].label),
+            reason: text('stopped_errors')
+        });
     };
 
     limits.init = function () {

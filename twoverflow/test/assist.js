@@ -6,6 +6,7 @@ const copy = (x) => JSON.parse(JSON.stringify(x));
 const EV = new Proxy({}, {get: (t, k) => String(k)});
 const ROUTES = new Proxy({}, {get: (t, k) => ({type: 'route/' + String(k)})});
 let failed = 0;
+const limitEvents = [];
 const ok = (name, pass, info) => { failed += !pass; console.log((pass ? 'ok    ' : 'FAIL  ') + name + '  ' + (info === undefined ? '' : info)); };
 
 function load (files, deps, globals = {}, store = {}, values = {}) {
@@ -23,7 +24,7 @@ function limits (values, store = {}, ids = ['farmOverflow', 'builderQueue', 'aut
     let now = new Date(2027, 0, 5, 12).getTime(); const notifs = [], mods = {};
     ids.forEach((id) => { let on = false; mods['two/' + id] = {isRunning: () => on, start: () => { on = true; }, stop: () => { on = false; }}; });
     const D = function (...a) { return a.length ? new Date(...a) : new Date(now); }; D.now = () => now;
-    const M = load(['limits/src/settings.js', 'limits/src/core.js'], {'two/ui': {getName: (x) => x}, 'two/utils': {notif: (t, m) => notifs.push(t + ' ' + m)}, ...mods}, {Date: D}, store, values);
+    const M = load(['limits/src/settings.js', 'limits/src/core.js'], {'queues/EventQueue': {trigger: (e) => { limitEvents.push(e); }}, 'two/ui': {getName: (x) => x}, 'two/utils': {notif: (t, m) => notifs.push(t + ' ' + m)}, ...mods}, {Date: D}, store, values);
     const mod = M.out['two/limits']; mod.init();
     return {mod, mods, notifs, store, hour: (d, h) => { now = new Date(2027, 0, d, h).getTime(); mod.check(); }, wait: (ms) => { now += ms; }, error: (route) => M.listeners.MESSAGE_ERROR({}, route ? {cause: 'route/' + route} : {message: 'x'}), on: () => Object.keys(mods).filter((k) => mods[k].isRunning()).map((k) => k.slice(4)).join()};
 }
@@ -56,10 +57,17 @@ async function main () {
     const plan = load(['attack_planner/src/share.js'], {}).out['two/planCode']; const p1 = {world: 'pt99', x: 5, y: 498, arrive: 1799182800123, type: 'support'}, code = plan.encode(p1);
     ok('plan code: goes and comes back', JSON.stringify(plan.decode('olha: ' + code + ' ok?')) === JSON.stringify(p1), code);
     const bad = [code.slice(0, -1), code.replace('498', '499'), '', undefined, 'TW2-x'].filter((c) => { try { plan.decode(c); return true; } catch (e) { return e !== 'error_code'; } }); ok('plan code: wrong codes are refused', !bad.length, bad.join());
-    const events = {}, on = {Farmer: true}, win = {}, LABELS = ['Farmer', 'Builder', 'Alerts']; let working = true, later = [];
+    const events = {}, on = {Farmer: true}, win = {}, sockets = {}; let tickStorage, wood = 5; const stored = {};
+    const appVillage = {getId: () => 1, getName: () => 'R1', isReady: () => true, getResources: () => ({getMaxStorage: () => 100, getComputed: () => ({wood: {currentStock: wood}, clay: {currentStock: 1}, iron: {currentStock: 1}})})};
+    const LABELS = ['Farmer', 'Builder', 'Alerts']; let working = true, later = [];
     const app = load(['app_bridge/src/core.js'], {'two/ui': {getRunning: () => LABELS.filter((l) => on[l]), isRunning: (l) => !!on[l], getName: (l) => 'n' + l, start: (l) => { on[l] = true; return true; }, stopAll: () => { on.Farmer = on.Builder = false; }}, 'two/limits': {isInitialized: () => true, isWorkingTime: () => working, getStatus: () => ({paused: later.map((label) => ({label}))}), pauseLater: (l) => { later = l.filter((x) => x !== 'Alerts'); return later; }}, 'two/history': {getDays: () => [{points: 10, troops: 5}, {points: 30, troops: 4}]}, 'two/settingsBackup': {create: () => '{}'}, 'two/builderQueue': {getLogs: () => [{time: Date.now()}, {time: 1}]}, 'two/farmOverflow': {getHaulStats: () => ({total: 7})}, 'two/utils': {}, 'queues/EventQueue': {register: (e, f) => { events[e] = f; }}},
-        {window: win, modelDataService: {getSelectedCharacter: () => ({getWorldId: () => 'pt99', data: {world_name: 'Mundo'}})}}).out['two/appBridge']; app.init();
+        {window: win, setInterval: (f) => { tickStorage = f; }, $rootScope: {loc: {ale: 'x'}, $on: (e, f) => { sockets[e] = f; }}, modelDataService: {getSelectedCharacter: () => ({getWorldId: () => 'pt99', getVillages: () => ({1: appVillage}), data: {world_name: 'Mundo'}})}}, stored).out['two/appBridge']; app.init();
     events.ATTACK_ALERT_NEW({noble: true, title: 'a', body: 'b', other: 1}); const poll = win.estrategaTW2.poll(); ok('app: status and events', poll.world.name === 'Mundo' && poll.running[0].name === 'nFarmer' && poll.events.length === 1 && !win.estrategaTW2.poll().events.length, JSON.stringify(poll));
+    { const full = () => { tickStorage(); return win.estrategaTW2.poll().events.filter((e) => e.type === 'full').length; }, seen = [full()]; wood = 100; seen.push(full(), full()); wood = 95; seen.push(full()); wood = 100; seen.push(full()); wood = 50; seen.push(full()); wood = 100; seen.push(full());
+        ok('app: full storage warns once until there is space', seen.join() === '0,1,0,0,0,0,1', seen.join()); }
+    events.LIMITS_STOPPED({name: 'Farm', reason: 'r'}); ok('app: a part that stopped', win.estrategaTW2.poll().events[0].type === 'stopped');
+    { const before = win.estrategaTW2.poll().offline; sockets.SOCKET_DISCONNECTED({}, {}, 'transport close'); const r = win.estrategaTW2.poll(); sockets.SOCKET_DISCONNECTED({}, {}, 'io server disconnect'); const k = win.estrategaTW2.poll().kicked; sockets.SOCKET_CONNECTED({}); const c = win.estrategaTW2.poll();
+        ok('app: connection', before === 0 && r.offline >= 0 && !r.kicked && k && c.offline === 0 && !c.kicked); }
     ok('app: resume only what is off', win.estrategaTW2.resume(['Farmer', 'Builder']).join() === 'Builder'); win.estrategaTW2.stopAll(); working = false;
     ok('app: outside of the hours they wait', win.estrategaTW2.resume(['Farmer', 'Alerts']).join() === 'Alerts' && later.join() === 'Farmer' && !on.Farmer);
     ok('app: summary', JSON.stringify(win.estrategaTW2.getSummary()) === '{"points":30,"pointsChange":20,"troopsChange":-1,"farm":7,"built":1}');

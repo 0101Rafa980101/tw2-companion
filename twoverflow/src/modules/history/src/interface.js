@@ -1,11 +1,15 @@
 define('two/history/ui', [
     'two/moduleWindow',
-    'two/history'
+    'two/history',
+    'two/utils'
 ], function (
     moduleWindow,
-    history
+    history,
+    utils
 ) {
     const CHART_DAYS = 30;
+    const WEEKS = 4;
+    const VILLAGE_METRICS = ['farm', 'points', 'troops'];
 
     const update = function ($scope) {
         const days = history.getDays().slice(-CHART_DAYS);
@@ -26,6 +30,21 @@ define('two/history/ui', [
         $scope.change = days.length > 1 ? $scope.last.value - $scope.bars[0].value : 0;
     };
 
+    const updateVillages = function ($scope) {
+        const metric = $scope.villageMetric;
+        const result = history.getWeeks(WEEKS);
+        const last = result.weeks.length - 1;
+
+        $scope.weeks = result.weeks.map((week) => utils.formatDate(week, 'dd/MM'));
+        $scope.villages = result.villages.map((village) => ({
+            id: village.id,
+            name: village.name,
+            values: village[metric],
+            now: metric === 'points' ? village.now[0] : metric === 'troops' ? village.now[1] : false
+        })).sort((a, b) => (b.values[last] || 0) - (a.values[last] || 0));
+        $scope.totals = result.weeks.map((week, i) => $scope.villages.reduce((sum, village) => sum + (village.values[i] || 0), 0));
+    };
+
     return function () {
         moduleWindow({
             id: 'history',
@@ -43,7 +62,19 @@ define('two/history/ui', [
                     update($scope);
                 };
 
+                $scope.villageMetrics = VILLAGE_METRICS;
+                $scope.villageMetric = $scope.villageMetric || VILLAGE_METRICS[0];
+                $scope.setVillageMetric = function (metric) {
+                    $scope.villageMetric = metric;
+                    updateVillages($scope);
+                };
+                $scope.view = $scope.view || 'player';
+                $scope.setView = function (view) {
+                    $scope.view = view;
+                };
+
                 update($scope);
+                updateVillages($scope);
             }
         });
     };

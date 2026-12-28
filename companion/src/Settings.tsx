@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 import { Download, Upload } from "lucide-react";
 import { parseBackup } from "./lib/store";
-import type { Prefs, Root } from "./lib/store";
+import type { DiscordPrefs, Prefs, Root } from "./lib/store";
 import { DeleteButton, Row, Section, Toggle } from "./ui";
 
 type Toast = (text: string) => void;
+const WARNINGS = [
+  ["session", "Jogo parado", "A sessão caiu, ou o jogo bloqueou e não consegui voltar a abri-lo"],
+  ["stopped", "Partes que pararam", "Quando o jogo recusa as ordens várias vezes seguidas"],
+  ["full", "Armazém cheio", "Uma vez por aldeia, até voltar a haver espaço"],
+  ["summary", "Resumo do dia", "À hora escolhida em cima"]
+] as const;
 type Props = { root: Root; setRoot: (fn: (r: Root) => Root) => void; toast: Toast };
 
-function DiscordSection({ toast }: { toast: Toast }) {
+function DiscordSection({ toast, value, onChange }: { toast: Toast; value: DiscordPrefs; onChange: (change: Partial<DiscordPrefs>) => void }) {
   const [on, setOn] = useState(false);
   const [url, setUrl] = useState("");
   useEffect(() => { void window.tw2?.discordStatus().then(setOn); }, []);
@@ -17,10 +23,14 @@ function DiscordSection({ toast }: { toast: Toast }) {
     toast((await window.tw2?.discordTest()) ? "Ligado: vê a mensagem de teste no Discord" : "Guardado, mas o Discord não aceitou a mensagem de teste");
   };
   return <Section title="Avisos no Discord">
-    {on ? <Row dot="green" title="Ligado" sub="Ataques a chegar e resumo do dia. Os ataques precisam dos Avisos ligados na Estratega TW2">
+    {on ? <Row dot="green" title="Ligado" sub="Escolhe em baixo o que recebes">
       <button className="small" onClick={() => void window.tw2?.discordTest().then(ok => toast(ok ? "Mensagem de teste enviada" : "O Discord não aceitou a mensagem"))}>Testar</button>
       <DeleteButton label="Desligar o Discord" onClick={() => void window.tw2?.discordSet(null).then(() => setOn(false))}/></Row>
       : <><Row title="Endereço do webhook" sub="No Discord: Definições do canal, Integrações, Webhooks, Novo webhook, Copiar URL"><input aria-label="Endereço do webhook" type="password" placeholder="https://discord.com/api/webhooks/…" value={url} onChange={e => setUrl(e.target.value)}/><button className="small" disabled={!url.trim()} onClick={() => void save()}>Ligar</button></Row></>}
+    {on && <>
+      <Row title="Ataques a chegar" sub="Precisa dos Avisos ligados na Estratega TW2"><select aria-label="Ataques a chegar" value={value.attacks} onChange={e => onChange({ attacks: e.target.value as DiscordPrefs["attacks"] })}><option value="all">Todos</option><option value="nobles">Só com nobres</option><option value="none">Nenhum</option></select></Row>
+      {WARNINGS.map(([key, title, sub]) => <Row key={key} title={title} sub={sub}><Toggle on={value[key]} label={`Discord: ${title}`} onChange={v => onChange({ [key]: v })}/></Row>)}
+    </>}
     <p className="caption">Usa um canal só teu: as mensagens dizem que aldeias estão a ser atacadas. O endereço fica cifrado neste computador e não entra nas cópias.</p>
   </Section>;
 }
@@ -60,7 +70,7 @@ export function SettingsPanel({ root, setRoot, toast }: Props) {
       <Row title="Cópias das definições" sub="Uma por dia, das últimas duas semanas. Repõem-se em Guardar definições, no jogo"><button className="small" onClick={() => window.tw2?.openCopies()}>Abrir pasta</button></Row>
       <p className="caption">Na primeira vez está tudo desligado: és tu que ligas cada parte. Jogam por ti, e as regras do jogo proíbem isso, com risco de bloqueio da conta. Não uses a extensão do browser ao mesmo tempo no mesmo mundo.</p>
     </Section>
-    <DiscordSection toast={toast}/>
+    <DiscordSection toast={toast} value={prefs.discord} onChange={change => setRoot(r => ({ ...r, prefs: { ...r.prefs, discord: { ...r.prefs.discord, ...change } } }))}/>
     <Section title="Aplicação">
       <Row title="Abrir com o Windows" sub="Abre logo no mundo onde estavas"><Toggle on={prefs.autostart} label="Abrir com o Windows" onChange={autostart => setPrefs({ autostart })}/></Row>
       <Row title="Continuar junto ao relógio ao fechar" sub="O jogo e a Estratega TW2 continuam ligados. Para sair: botão direito no ícone"><Toggle on={prefs.closeToTray} label="Continuar junto ao relógio" onChange={closeToTray => setPrefs({ closeToTray })}/></Row>
@@ -80,8 +90,8 @@ export function SettingsPanel({ root, setRoot, toast }: Props) {
         } catch { toast("Esse ficheiro não é uma cópia do TW2 Companion"); }
       }}/>
     </div><p className="caption">Inclui as listas e notas dos painéis antigos, que continuam guardadas. As definições do jogo têm cópia própria, em cima.</p></Section>
-    <Section title="Atualizações"><Row title={`Versão ${__APP_VERSION__}`} sub="As versões novas instalam-se quando abres a app. Com ela aberta, aparece um botão no topo.">
-      <button className="small" onClick={() => void window.tw2?.checkUpdate().then(v => toast(v ? `Versão ${v} pronta: usa o botão no topo` : "Já tens a versão mais recente"))}>Procurar agora</button></Row><PreviousRows toast={toast}/></Section>
+    <Section title="Atualizações"><Row title={`Versão ${__APP_VERSION__}`} sub="Procura de 10 em 10 minutos e descarrega sozinha. Quando estiver pronta, aparece um botão no topo">
+      <button className="small" onClick={() => void window.tw2?.checkUpdate().then(r => toast(r?.version ? `Versão ${r.version} pronta: usa o botão no topo` : r?.ok ? "Já tens a versão mais recente" : "Não consegui ligar às atualizações. Tenta mais tarde"))}>Procurar agora</button></Row><PreviousRows toast={toast}/></Section>
     <p className="caption">TW2 Companion {__APP_VERSION__}. A palavra-passe é escrita no site do jogo; esta aplicação não a lê.</p>
   </>;
 }

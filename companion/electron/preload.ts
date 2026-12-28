@@ -20,7 +20,10 @@ contextBridge.exposeInMainWorld("tw2", {
   goBack: (kind: "app" | "estratega") => ipcRenderer.invoke("update:back", kind) as Promise<boolean>,
   onWorld: (callback: (world: { id: number; name: string }) => void) => on("world", callback),
   setEstratega: (value: boolean) => ipcRenderer.send("app:estratega", value),
-  checkUpdate: () => ipcRenderer.invoke("update:check") as Promise<string | null>,
+  checkUpdate: () => ipcRenderer.invoke("update:check") as Promise<{ version: string | null; ok: boolean } | null>,
+  onUpdateProgress: (callback: (progress: { version: string; percent: number } | null) => void) => on("update-progress", callback),
+  unattended: (id: number) => ipcRenderer.invoke("app:unattended", id) as Promise<boolean>,
+  sessionLost: (id: number) => ipcRenderer.send("app:session-lost", id),
   installUpdate: () => ipcRenderer.invoke("update:install") as Promise<boolean>,
   onUpdate: (callback: (version: string) => void) => on("update", callback)
 });

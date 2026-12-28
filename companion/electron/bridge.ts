@@ -2,8 +2,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-export type Status = { world: { id: string; name: string }; running: { label: string; name: string }[]; paused: string[]; events: GameEvent[] };
-export type GameEvent = { noble: boolean; title: string; body: string };
+export type Status = { world: { id: string; name: string }; running: { label: string; name: string }[]; paused: string[]; events: GameEvent[]; /** Segundos sem ligação ao jogo. */ offline: number; /** Foi o servidor que a fechou. */ kicked: boolean };
+export type GameEvent = { type: "attack" | "full" | "stopped"; noble: boolean; title: string; body: string };
 export type Summary = { points: number; pointsChange: number | null; troopsChange: number | null; farm: number; built: number };
 export type Options = { resume: boolean; summary: boolean; summaryHour: number };
 /** O que o bridge precisa de um separador do jogo. */
@@ -26,7 +26,8 @@ export function readStatus(raw: unknown): Status | null {
       world: { id, name: text(world.name, 40) || id },
       running: list(r.running).map(obj).filter(x => typeof x.label === "string" && LABEL.test(x.label)).map(x => ({ label: x.label as string, name: text(x.name, 40) || (x.label as string) })),
       paused: list(r.paused).filter((x): x is string => typeof x === "string" && LABEL.test(x)),
-      events: list(r.events).map(obj).map(e => ({ noble: e.noble === true, title: text(e.title, 120), body: text(e.body, 300) })).filter(e => e.title)
+      events: list(r.events).map(obj).map((e): GameEvent => ({ type: e.type === "full" || e.type === "stopped" ? e.type : "attack", noble: e.noble === true, title: text(e.title, 120), body: text(e.body, 300) })).filter(e => e.title),
+      offline: Math.max(0, num(r.offline) ?? 0), kicked: r.kicked === true
     };
   } catch {
     return null;
@@ -48,7 +49,7 @@ const BACKUPS = 14;
 
 type Config = {
   dir: string; options: () => Options; now?: () => Date;
-  onStatus: () => void; onAttack: (world: string, event: GameEvent) => void; onSummary: (world: string, text: string) => void;
+  onStatus: () => void; onEvent: (world: string, event: GameEvent) => void; onConnection: (contentsId: number, offline: number, kicked: boolean) => void; onSummary: (world: string, text: string) => void;
   onWorld: (contentsId: number, name: string) => void; onResumed: (world: string, names: string[]) => void;
 };
 
@@ -120,7 +121,8 @@ export function createBridge(c: Config) {
       const changed = JSON.stringify(p.status?.running) !== JSON.stringify(status.running);
       p.status = status;
       if (changed) c.onStatus();
-      for (const e of status.events) c.onAttack(status.world.name, e);
+      for (const e of status.events) c.onEvent(status.world.name, e);
+      c.onConnection(id, status.offline, status.kicked);
       await daily(p.page, status, entry);
     } catch (e) {
       // A página pode ter sido recarregada a meio da pergunta.
@@ -134,6 +136,7 @@ export function createBridge(c: Config) {
     track(page: Page, key: string) { pages.set(page.id, { page, key, status: null, resumed: false, busy: false }); },
     untrack(id: number) { if (pages.delete(id)) c.onStatus(); },
     poll: () => Promise.all([...pages.keys()].map(poll)),
+    worldOf: (id: number) => pages.get(id)?.status?.world.name,
     /** Mundos abertos e o que trabalha em cada um. */
     summary: () => [...pages.values()].flatMap(p => (p.status ? [{ world: p.status.world.name, running: p.status.running.map(r => r.name) }] : [])),
     async stopAll() {

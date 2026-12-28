@@ -177,10 +177,19 @@ async function main () {
     list = await finder({min_points: 500}).getConquerTargets(); ok('targets: minimum points', list.length === 1);
 
     // ---- history
-    let day = Date.UTC(2027, 0, 1, 12); const hv = {1: {...village(1, 1, 1, {axe: 10}, {away: {axe: 5}}), getResources: () => ({getComputed: () => ({wood: {currentStock: 10.7}, clay: {currentStock: 5}, iron: {currentStock: 1}})})}};
-    let snap; const H = load(['modules/history/src/core.js'], {'two/farmOverflow': farm}, {Date: {now: () => day}, modelDataService: model(hv), setInterval: (f) => { snap = f; }}).out['two/history'];
+    let day = Date.UTC(2027, 0, 1, 12); const hv = {1: {...village(1, 1, 1, {axe: 10}, {away: {axe: 5}}), getPoints: () => 9, getResources: () => ({getComputed: () => ({wood: {currentStock: 10.7}, clay: {currentStock: 5}, iron: {currentStock: 1}})})}};
+    let snap; const H = load(['modules/history/src/core.js'], {'two/farmOverflow': farm}, {Date: class extends Date { constructor (...a) { super(...(a.length ? a : [day])); } static now () { return day; } }, modelDataService: model(hv), setInterval: (f) => { snap = f; }}).out['two/history'];
     H.init(); snap(); for (let i = 0; i < 70; i++) { day += 86400000; snap(); } const days = H.getDays();
     ok('history: one value by day, 60 days', days.length === 60 && new Set(days.map((d) => d.date)).size === 60 && days[0].resources === 16 && days[0].troops === 15 && days[0].farm === 777);
+
+    { let at = new Date(2027, 0, 4, 12).getTime(), tick, pts = 100, loot = 0; const hvs = {1: {...hv[1], getPoints: () => pts}, 2: {...hv[1], getId: () => 2, getName: () => 'V2', getPoints: () => 50}};
+        class D extends Date { constructor (...a) { super(...(a.length ? a : [at])); } static now () { return at; } }
+        const old = {history_days: [{date: '01/01/2027', points: 1, troops: 1, resources: 1, farm: 1}]};
+        const W = load(['modules/history/src/core.js'], {'two/farmOverflow': {getHaulStats: (h) => ({total: 1, villages: h === 13 ? {1: loot} : {}})}, 'two/utils': {formatDate: (t) => { const d = new Date(t); return [d.getDate(), d.getMonth() + 1, d.getFullYear()].map((n) => String(n).padStart(2, '0')).join('/'); }}}, {Date: D, modelDataService: model(hvs), setInterval: (f) => { tick = f; }}, old).out['two/history']; W.init();
+        for (let i = 0; i < 16; i++) { pts += 10; loot = 1000; tick(); at += 86400000; } const r = W.getWeeks(4), v = r.villages[0];
+        ok('history: weeks start on Monday', r.weeks.length === 3 && r.weeks.every((w) => new Date(w).getDay() === 1), r.weeks.map((w) => new Date(w).toDateString()).join());
+        ok('history: farm, points and troops by week', v.farm.join() === '7000,7000,2000' && v.points.join() === '60,70,20' && v.troops.join() === '0,0,0' && r.villages[1].points.join() === '0,0,0' && r.villages[1].farm.join() === '0,0,0' && v.now[0] === 260, JSON.stringify(v));
+        ok('history: limit of weeks', W.getWeeks(2).weeks.length === 2 && W.getWeeks(2).villages[0].points.join() === '70,20'); }
 
     // ---- roles and backup, with the real settings
     const world = (name, groups, store = {}) => {

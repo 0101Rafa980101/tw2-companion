@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, Menu, nativeImage, net, Notification, safeStorage, session, shell, Tray } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, safeStorage, session, shell, Tray } from "electron";
 import type { IpcMainEvent, IpcMainInvokeEvent, WebContents, WebPreferences } from "electron";
 import fs from "node:fs";
 import path from "node:path";
@@ -10,6 +10,8 @@ import { createFrames } from "./frames";
 import { createBridge } from "./bridge";
 import type { Options } from "./bridge";
 import { sendDiscord, validWebhook } from "./discord";
+import { createGuard, TICK } from "./guard";
+import { DISCORD, readDiscord, wantsEvent } from "./warnings";
 
 const GAME_PARTITION = "persist:tw2";
 const DEV_URL = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
@@ -20,6 +22,7 @@ let closeToTray = true;
 const APP_ID = "app.tw2companion";
 /** Definições > Estratega TW2 no jogo. */
 let estratega = true;
+let warnings = DISCORD;
 let options: Options = { resume: true, summary: true, summaryHour: 22 };
 
 function isAllowedGameUrl(rawUrl: string): boolean {
@@ -41,6 +44,16 @@ function secureGameContents(contents: WebContents) {
     if (isAllowedGameUrl(url)) void contents.loadURL(url).catch(() => undefined);
     else openOutside(url);
     return { action: "deny" };
+  });
+  // Com ataques à espera, o jogo pede para não sair. Sem isto, o botão de recarregar não fazia nada, e sem dizer porquê.
+  contents.on("will-prevent-unload", event => {
+    if (guard.reloading(contents.id)) { event.preventDefault(); return; }
+    if (!win) return;
+    const choice = dialog.showMessageBoxSync(win, {
+      type: "question", title: "TW2 Companion", message: "Há ataques agendados à espera de sair.",
+      detail: "Ficam guardados, mas não sai nenhum enquanto o jogo volta a abrir.", buttons: ["Continuar", "Ficar aqui"], defaultId: 1, cancelId: 1, noLink: true
+    });
+    if (choice === 0) event.preventDefault();
   });
   contents.on("will-navigate", (event, url) => {
     if (isAllowedGameUrl(url)) return;
@@ -72,10 +85,16 @@ const bridge = createBridge({
   dir: app.getPath("userData"),
   options: () => options,
   onStatus: () => updateTray(),
-  // O aviso do Windows já é dado pela própria Estratega TW2.
-  onAttack: (world, e) => { if (win && !win.isFocused()) win.flashFrame(true); void discord(`${world}: ${e.title}`, e.body); },
-  onSummary: (world, body) => { notify(`Resumo do dia em ${world}`, body); void discord(`Resumo do dia em ${world}`, body); },
-  onWorld: (id, name) => win?.webContents.send("world", { id, name }),
+  onEvent: (world, e) => {
+    const title = e.type === "stopped" ? `${e.title} parou` : e.title;
+    // O aviso do Windows para os ataques já é dado pela própria Estratega TW2.
+    if (e.type === "attack") { if (win && !win.isFocused()) win.flashFrame(true); }
+    else if (e.type === "stopped") notify(`${world}: ${title}`, e.body);
+    if (wantsEvent(warnings, e)) void discord(`${world}: ${title}`, e.body);
+  },
+  onConnection: (id, offline, kicked) => guard.connection(id, offline, kicked),
+  onSummary: (world, body) => { notify(`Resumo do dia em ${world}`, body); if (warnings.summary) void discord(`Resumo do dia em ${world}`, body); },
+  onWorld: (id, name) => { worldNames.set(id, name); win?.webContents.send("world", { id, name }); },
   onResumed: (world, names) => notify(`${world}: voltei a ligar o que estava ligado`, `${names.length} ${names.length === 1 ? "parte" : "partes"} da Estratega TW2. Para parar tudo: botão direito no ícone junto ao relógio.`)
 });
 
@@ -86,6 +105,21 @@ const loadEstratega = createLoader({
   onLoaded: (contents, key) => bridge.track(contents, key),
   onGone: id => bridge.untrack(id),
   onError: error => { console.error(error); notify("A Estratega TW2 não abriu", "Recarrega o separador do jogo. O jogo funciona na mesma sem ela."); }
+});
+
+/** O nome fica guardado: quando o separador bloqueia, a ligação à Estratega já se perdeu. */
+const worldNames = new Map<number, string>();
+const nameOf = (id: number) => worldNames.get(id) ?? "Tribal Wars 2";
+function warnSession(title: string, body: string) {
+  notify(title, body);
+  if (warnings.session) void discord(title, body);
+}
+const guard = createGuard({
+  online: () => net.isOnline(),
+  onRecover: (id, why) => notify(`${nameOf(id)}: voltei a abrir o jogo`, why === "offline" ? "Estava sem ligação há mais de 3 minutos." : "O separador tinha bloqueado."),
+  onTrouble: (id, trouble) => warnSession(`${nameOf(id)}: precisa de ti`, trouble === "kicked"
+    ? "O servidor fechou a ligação. Pode estar aberto noutro sítio, por isso não recarreguei. Quando quiseres voltar, recarrega o separador."
+    : "O jogo já parou várias vezes na última hora e deixei de tentar. Abre a aplicação e recarrega o separador.")
 });
 
 const frames = createFrames(() => (win && !win.isDestroyed() ? win : null));
@@ -161,7 +195,7 @@ function createWindow() {
   });
   // Não atrasar o encerramento do Windows.
   win.on("query-session-end", () => { quitting = true; });
-  win.on("focus", () => { win?.flashFrame(false); frames.apply(); });
+  win.on("focus", () => { win?.flashFrame(false); frames.apply(); if (Date.now() - lastFetch > 2 * 60000) void fetchOnline().then(checkUpdate); });
   for (const name of ["blur", "show", "hide", "minimize", "restore"] as const) win.on(name as "blur", () => frames.apply());
   win.on("closed", () => { win = null; });
 
@@ -175,7 +209,7 @@ function createWindow() {
     prefs.backgroundThrottling = false;
     if (!isAllowedGameUrl(params.src) || params.partition !== GAME_PARTITION) event.preventDefault();
   });
-  win.webContents.on("did-attach-webview", (_event, guest) => { secureGameContents(guest); frames.watch(guest); loadEstratega(guest); });
+  win.webContents.on("did-attach-webview", (_event, guest) => { secureGameContents(guest); frames.watch(guest); guard.watch(guest); guest.once("destroyed", () => worldNames.delete(guest.id)); loadEstratega(guest); });
   if (DEV_URL) void win.loadURL(DEV_URL);
   else void win.loadFile(path.join(__dirname, "../dist/index.html"));
 }
@@ -227,16 +261,21 @@ function updateUrl(): string {
 }
 
 let fetching: Promise<void> | null = null;
+let onlineOk = true, lastFetch = 0;
 /** Descarrega em segundo plano; sem internet fica para a próxima. */
 function fetchOnline(): Promise<void> {
   const base = updateUrl();
   if (!app.isPackaged || !base) return Promise.resolve();
+  if (!fetching) lastFetch = Date.now();
   fetching ??= fetchUpdates({
+    onProgress: (version, percent) => win?.webContents.send("update-progress", { version, percent }),
     base, get: url => net.fetch(url, { cache: "no-store" }), appVersion: app.getVersion(),
     scriptVersion: pickScript(bundledScript, scriptDir()).version, updatesDir: updatesDir(), scriptDir: scriptDir()
   }).then(found => {
+    onlineOk = true;
+    if (found.app && found.app !== update?.version) notify(`TW2 Companion ${found.app} pronto a instalar`, "Usa o botão no topo da aplicação.");
     if (found.estratega) notify(`Estratega TW2 ${found.estratega} pronta`, "Entra em vigor quando recarregares o separador do jogo.");
-  }).catch((error: unknown) => console.error("Atualizações:", error)).finally(() => { fetching = null; });
+  }).catch((error: unknown) => { onlineOk = false; console.error("Atualizações:", error); }).finally(() => { fetching = null; win?.webContents.send("update-progress", null); });
   return fetching;
 }
 
@@ -312,7 +351,8 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.on("app:estratega", (event, value: unknown) => { if (win && event.sender === win.webContents) estratega = value === true; });
     ipcMain.on("app:options", (event, value: unknown) => {
       if (!win || event.sender !== win.webContents || !value || typeof value !== "object") return;
-      const v = value as Partial<Options> & { autostart?: unknown };
+      const v = value as Partial<Options> & { autostart?: unknown; discord?: unknown };
+      warnings = readDiscord(v.discord);
       options = { resume: v.resume === true, summary: v.summary === true, summaryHour: Number.isInteger(v.summaryHour) ? Math.min(23, Math.max(0, v.summaryHour!)) : 22 };
       // Em desenvolvimento isto punha o Electron vazio a arrancar com o Windows.
       if (app.isPackaged && app.getLoginItemSettings().openAtLogin !== (v.autostart === true)) app.setLoginItemSettings({ openAtLogin: v.autostart === true });
@@ -328,15 +368,20 @@ if (!app.requestSingleInstanceLock()) {
     });
     ipcMain.handle("update:previous", event => (isOurs(event) ? previous() : null));
     ipcMain.handle("update:back", (event, kind: unknown) => (isOurs(event) ? goBack(kind) : false));
+    /** Caiu na página inicial sem ser por escolha: com a janela à frente, vês e decides tu. */
+    ipcMain.handle("app:unattended", (event, id: unknown) => isOurs(event) && typeof id === "number" && (guard.recovering(id) || !win!.isFocused()));
+    ipcMain.on("app:session-lost", (event, id: unknown) => {
+      if (isOurs(event) && typeof id === "number") warnSession(`${nameOf(id)}: a sessão caiu`, "Abre a aplicação e entra outra vez no jogo. Até lá, nada está a trabalhar.");
+    });
     setInterval(() => void bridge.poll(), 5000);
+    setInterval(guard.tick, TICK);
     ipcMain.handle("update:check", async event => {
       if (!isOurs(event)) return null;
       await fetchOnline();
-      return (await checkUpdate())?.version ?? null;
+      return { version: (await checkUpdate())?.version ?? null, ok: onlineOk };
     });
     ipcMain.handle("update:install", event => (isOurs(event) ? installUpdate() : false));
-    setInterval(() => void checkUpdate(), 10 * 60000);
-    setInterval(() => void fetchOnline().then(checkUpdate), 60 * 60000);
+    setInterval(() => void fetchOnline().then(checkUpdate), 10 * 60000);
 
     createTray();
     createWindow();

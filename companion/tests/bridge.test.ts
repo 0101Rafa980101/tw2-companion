@@ -4,6 +4,7 @@ import path from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createBridge, readStatus, summaryText } from "../electron/bridge";
 import { sendDiscord, validWebhook } from "../electron/discord";
+import { readDiscord, wantsEvent } from "../electron/warnings";
 
 const KEY = "pt.tribalwars2.com/pt99/1";
 let dir = "", ids = 0, clock = new Date(2027, 0, 5, 12);
@@ -22,7 +23,7 @@ function game(on: string[] = [], ready = true) {
   return { g, page };
 }
 const setup = (o = {}) => {
-  const calls = { onStatus: vi.fn(), onAttack: vi.fn(), onSummary: vi.fn(), onWorld: vi.fn(), onResumed: vi.fn() };
+  const calls = { onStatus: vi.fn(), onEvent: vi.fn(), onConnection: vi.fn(), onSummary: vi.fn(), onWorld: vi.fn(), onResumed: vi.fn() };
   return { ...calls, b: createBridge({ dir, now: () => clock, options: () => ({ resume: true, summary: true, summaryHour: 22, ...o }), ...calls }) };
 };
 
@@ -49,7 +50,7 @@ describe("ligação à Estratega TW2", () => {
   });
   it("cada ataque avisa uma vez, também os que chegam ao abrir", async () => {
     const a = game(["Alerts"]), s = setup(); s.b.track(a.page, KEY); a.g.events = [{ noble: true, title: "Nobre", body: "x" }];
-    await s.b.poll(); await s.b.poll(); expect(s.onAttack.mock.calls).toEqual([["Mundo 99", { noble: true, title: "Nobre", body: "x" }]]);
+    await s.b.poll(); await s.b.poll(); expect(s.onEvent.mock.calls).toEqual([["Mundo 99", { type: "attack", noble: true, title: "Nobre", body: "x" }]]); expect(s.onConnection).toHaveBeenLastCalledWith(a.page.id, 0, false);
   });
   it("uma cópia por dia, só as últimas 14, e um resumo por dia à hora certa", async () => {
     const a = game(), s = setup(); s.b.track(a.page, KEY);
@@ -62,13 +63,19 @@ describe("ligação à Estratega TW2", () => {
   });
   it("não aceita lixo vindo da página", async () => {
     for (const raw of [null, 1, "x", "{}", '{"world":{"id":"../x"}}']) expect(readStatus(raw)).toBeNull();
-    expect(readStatus('{"world":{"id":"pt1"},"running":[{"label":"a\\");x("},{"label":"Farmer"}],"events":"x"}')).toEqual({ world: { id: "pt1", name: "pt1" }, running: [{ label: "Farmer", name: "Farmer" }], paused: [], events: [] });
+    expect(readStatus('{"world":{"id":"pt1"},"running":[{"label":"a\\");x("},{"label":"Farmer"}],"events":"x"}')).toEqual({ world: { id: "pt1", name: "pt1" }, running: [{ label: "Farmer", name: "Farmer" }], paused: [], events: [], offline: 0, kicked: false });
+    expect(readStatus('{"world":{"id":"pt1"},"offline":200,"kicked":1,"events":[{"type":"full","title":"a"},{"type":"x","title":"b"}]}')).toMatchObject({ offline: 200, kicked: false, events: [{ type: "full" }, { type: "attack" }] });
     const a = game(), s = setup(); s.b.track(a.page, KEY); await s.b.poll(); a.g.gone = true; await s.b.poll(); expect(s.b.summary()).toEqual([]);
   });
   it("resumo legível", () => { expect(summaryText({ points: 10, pointsChange: 5, troopsChange: null, farm: 0, built: 1 })).toBe("Farm nas últimas 24 h: 0 recursos\nConstruções: 1\nPontos: 10 (+5 desde a véspera)"); });
 });
 
 describe("Discord", () => {
+  it("só envia o que foi escolhido", () => {
+    const events = [{ type: "attack", noble: false }, { type: "attack", noble: true }, { type: "full", noble: false }, { type: "stopped", noble: false }] as const;
+    const sent = (o: object) => events.map(e => (wantsEvent(readDiscord(o), e) ? 1 : 0)).join("");
+    expect([sent({}), sent({ attacks: "nobles" }), sent({ attacks: "none", full: true, stopped: false }), sent({ attacks: "x", full: "sim" })]).toEqual(["1101", "0101", "0010", "1101"]);
+  });
   const url = `https://discord.com/api/webhooks/123456789/${"a".repeat(60)}`;
   it("só aceita webhooks do Discord", () => {
     expect(validWebhook(` ${url}?wait=1 `)).toBe(url);
