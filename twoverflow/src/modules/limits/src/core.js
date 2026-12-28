@@ -153,8 +153,8 @@ define('two/limits', [
     /**
      * Don't start again what was paused by the hours.
      */
-    limits.forgetPaused = function () {
-        setPaused([]);
+    limits.forgetPaused = function (label) {
+        setPaused(label ? paused.filter((id) => !MODULES[id] || MODULES[id].label !== label) : []);
     };
 
     /**

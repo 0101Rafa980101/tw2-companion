@@ -9,12 +9,16 @@
         <div class="box-paper footer">
             <div class="scroll-wrap">
                 <h5 class="twx-section">{{ 'incoming' | i18n:loc.ale:'attack_alert' }}</h5>
+                <p class="text-center" ng-show="alarm"><a href="#" class="btn-border btn-red stop-alarm" ng-click="stopAlarm()">{{ 'stop_alarm' | i18n:loc.ale:'attack_alert' }}</a></p>
+                <p class="text-center" ng-show="commanderOff">{{ 'commander_off' | i18n:loc.ale:'attack_planner' }} <a href="#" class="btn-border btn-green small-button" ng-click="startCommander()">{{ 'commander_start' | i18n:loc.ale:'attack_planner' }}</a></p>
+                <p class="text-center bad" ng-show="helpError">{{ 'error_schedule' | i18n:loc.ale:'attack_planner' }}</p>
                 <p class="text-center" ng-show="!attacks.length">{{ (running ? 'no_attacks' : 'stopped') | i18n:loc.ale:'attack_alert' }}</p>
                 <table class="tbl-border-light tbl-content tbl-medium-height" ng-show="attacks.length">
                     <colgroup>
                         <col width="40px">
                         <col>
                         <col>
+                        <col width="110px">
                         <col width="100px">
                     </colgroup>
                     <tbody ng-repeat="attack in attacks">
@@ -22,17 +26,20 @@
                             <td class="text-center"><span class="icon-34x34-unit-{{ attack.unit }}" tooltip="" tooltip-content="{{ attack.unit | i18n:loc.ale:'unit_names' }}"></span></td>
                             <td><span class="ff-cell-fix">{{ attack.target }}</span></td>
                             <td><span class="ff-cell-fix">{{ attack.player }} — {{ attack.origin }}</span></td>
+                            <td class="text-center"><span class="guess {{ attack.guess.kind }}">{{ 'guess_' + attack.guess.kind | i18n:loc.ale:'attack_alert' }}</span></td>
                             <td class="text-center">{{ attack.eta }}</td>
                         </tr>
                         <tr ng-show="attack.open && attack.defense">
-                            <td colspan="4" class="defense">
+                            <td colspan="5" class="defense">
+                                <div ng-repeat="reason in attack.guess.reasons">{{ 'reason_' + reason | i18n:loc.ale:'attack_alert' }}</div>
                                 <div><b>{{ 'alone' | i18n:loc.ale:'attack_alert' }}</b> {{ 'holds' | i18n:loc.ale:'attack_alert' }} {{ attack.defense.resistance | number }} ({{ 'wall' | i18n:loc.ale:'attack_alert' }} {{ attack.defense.wall }})</div>
                                 <div ng-show="attack.defense.villages.length"><b>{{ 'together' | i18n:loc.ale:'attack_alert' }}</b> {{ 'holds' | i18n:loc.ale:'attack_alert' }} <span class="good">{{ attack.defense.together | number }}</span></div>
                                 <div ng-show="!attack.defense.villages.length">{{ 'no_help' | i18n:loc.ale:'attack_alert' }}</div>
                                 <div class="helper" ng-repeat="village in attack.defense.villages">
                                     <b>{{ village.name }}</b>
                                     <span ng-repeat="(unit, amount) in village.units"><span class="icon-20x20-unit-{{ unit }}"></span> {{ amount | number }}</span>
-                                    <span class="good">{{ 'leave_in' | i18n:loc.ale:'attack_alert' }} {{ village.eta }}</span>
+                                    <span class="good">{{ 'leave_until' | i18n:loc.ale:'attack_alert' }} {{ village.leave }} ({{ village.eta }})</span>
+                                    <a href="#" class="btn-border btn-orange small-button" ng-click="sendHelp(attack, village)">{{ 'schedule_help' | i18n:loc.ale:'attack_alert' }}</a>
                                 </div>
                                 <div class="note">{{ 'defense_hint' | i18n:loc.ale:'attack_alert' }}</div>
                             </td>
@@ -63,6 +70,10 @@
                         <tr>
                             <td colspan="2"><span class="ff-cell-fix">{{ 'nobles_only' | i18n:loc.ale:'attack_alert' }}</span></td>
                             <td><div switch-slider="" enabled="true" border="true" value="settings[SETTINGS.NOBLES_ONLY]" vertical="false" size="'56x28'"></div></td>
+                        </tr>
+                        <tr>
+                            <td colspan="2"><span class="ff-cell-fix">{{ 'noble_alarm' | i18n:loc.ale:'attack_alert' }}</span></td>
+                            <td><div switch-slider="" enabled="true" border="true" value="settings[SETTINGS.NOBLE_ALARM]" vertical="false" size="'56x28'"></div></td>
                         </tr>
                     </table>
             </div>

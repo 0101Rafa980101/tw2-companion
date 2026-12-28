@@ -3,6 +3,7 @@ define('two/targetFinder/ui', [
     'two/targetFinder',
     'two/targetFinder/settings',
     'two/targetFinder/settings/map',
+    'two/targetNotes',
     'two/attackPlanner',
     'two/farmOverflow',
     'two/utils',
@@ -12,6 +13,7 @@ define('two/targetFinder/ui', [
     targetFinder,
     SETTINGS,
     SETTINGS_MAP,
+    targetNotes,
     attackPlanner,
     farmOverflow,
     utils,
@@ -54,6 +56,56 @@ define('two/targetFinder/ui', [
             load('conquer', targetFinder.getConquerTargets());
         };
 
+        const day = (time) => time ? utils.formatDate(time, 'HH:mm dd/MM') : false;
+
+        const showNotes = function () {
+            const now = Date.now();
+
+            $scope.notes = targetNotes.getAll().map((target) => Object.assign({
+                unitsDay: day(target.unitsDate),
+                wallDay: day(target.wallDate),
+                againDay: day(target.again),
+                ready: target.again && target.again <= now
+            }, target)).sort((a, b) => (a.again || Infinity) - (b.again || Infinity) || 0);
+        };
+
+        const run = function (request) {
+            if ($scope.working) {
+                return;
+            }
+
+            $scope.working = true;
+            $scope.noteError = false;
+            request().catch(function (error) {
+                $scope.noteError = typeof error === 'string' && error.startsWith('error_') ? error : 'error_scout';
+            }).then(function () {
+                $scope.working = false;
+                showNotes();
+                $scope.refresh();
+            });
+        };
+
+        $scope.noteForm = {coords: ''};
+        $scope.addNote = (coords) => run(async function () {
+            await targetNotes.add(coords);
+            $scope.noteForm.coords = '';
+        });
+        $scope.keepTarget = function (target) {
+            $scope.selectedTab = 'notes';
+            $scope.addNote(target.x + '|' + target.y);
+        };
+        $scope.updateNote = (target) => run(() => targetNotes.update(target.id));
+        $scope.saveNote = (target) => targetNotes.setNote(target.id, target.note);
+        $scope.setAgain = function (target, hours) {
+            targetNotes.setAgain(target.id, parseFloat(String(hours).replace(',', '.')));
+            showNotes();
+        };
+        $scope.removeNote = function (target) {
+            targetNotes.remove(target.id);
+            showNotes();
+        };
+
+        showNotes();
         load('farm', targetFinder.getFarmTargets());
     };
 

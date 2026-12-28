@@ -101,20 +101,12 @@ define('two/attackPlanner', [
         return arrive;
     };
 
-    const getUnits = function (village, names) {
-        const info = village.isReady() ? village.getUnitInfo().getUnits() : {};
-        const field = settings.get(SETTINGS.COUNT_AWAY) ? 'total' : 'available';
-        const units = {};
-
-        names.forEach(function (name) {
-            if (info[name] && info[name][field] > 0) {
-                units[name] = info[name][field];
-            }
-        });
-
-        // what waits in the Commander already has its soldiers.
+    /**
+     * What waits in the Commander already has its soldiers.
+     */
+    const withoutWaiting = function (villageId, units) {
         commandQueue.getWaitingCommands().forEach(function (command) {
-            if (command.origin.id !== village.getId()) {
+            if (command.origin.id !== villageId) {
                 return;
             }
 
@@ -141,6 +133,20 @@ define('two/attackPlanner', [
         });
 
         return units;
+    };
+
+    const getUnits = function (village, names) {
+        const info = village.isReady() ? village.getUnitInfo().getUnits() : {};
+        const field = settings.get(SETTINGS.COUNT_AWAY) ? 'total' : 'available';
+        const units = {};
+
+        names.forEach(function (name) {
+            if (info[name] && info[name][field] > 0) {
+                units[name] = info[name][field];
+            }
+        });
+
+        return withoutWaiting(village.getId(), units);
     };
 
     const getVillages = function () {
@@ -215,6 +221,7 @@ define('two/attackPlanner', [
     // the interface replaces it.
     attackPlanner.openWith = noop;
     attackPlanner.getNow = getNow;
+    attackPlanner.withoutWaiting = withoutWaiting;
     attackPlanner.parseTarget = parseTarget;
     attackPlanner.parseArrive = getArrive;
 

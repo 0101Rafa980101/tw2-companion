@@ -8,6 +8,10 @@ define('two/whatsNew', [
     // the newest on top. Each item is a translation.
     const CHANGES = [
         {
+            version: '2.9.0',
+            items: ['defense_plan', 'noble_alarm', 'target_notes', 'templates', 'balance', 'goals', 'phone_more']
+        },
+        {
             version: '2.8.0',
             items: ['phone']
         },

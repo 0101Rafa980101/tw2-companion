@@ -7,7 +7,7 @@
     </header>
     <div class="win-main" scrollbar="">
         <div class="tabs tabs-bg">
-            <div class="tabs-two-col">
+            <div class="tabs-three-col">
                 <div class="tab" ng-click="selectTab('farm')" ng-class="{'tab-active': selectedTab == 'farm'}">
                     <div class="tab-inner">
                         <div ng-class="{'box-border-light': selectedTab === 'farm'}">
@@ -19,6 +19,13 @@
                     <div class="tab-inner">
                         <div ng-class="{'box-border-light': selectedTab === 'conquer'}">
                             <a href="#" ng-class="{'btn-icon btn-orange': selectedTab !== 'conquer'}">{{ 'tab_conquer' | i18n:loc.ale:'target_finder' }}</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="tab" ng-click="selectTab('notes')" ng-class="{'tab-active': selectedTab == 'notes'}">
+                    <div class="tab-inner">
+                        <div ng-class="{'box-border-light': selectedTab === 'notes'}">
+                            <a href="#" ng-class="{'btn-icon btn-orange': selectedTab !== 'notes'}">{{ 'tab_notes' | i18n:loc.ale:'target_finder' }}</a>
                         </div>
                     </div>
                 </div>
@@ -67,7 +74,7 @@
                     </table>
                     <p class="text-center" ng-show="conquer && !conquer.length">{{ 'no_conquer' | i18n:loc.ale:'target_finder' }}</p>
                     <table class="tbl-border-light tbl-content tbl-medium-height header-center" ng-show="conquer.length">
-                        <thead><tr><th width="80px">{{ 'coords' | i18n:loc.ale:'target_finder' }}</th><th>{{ 'village' | i18n:loc.ale:'common' }}</th><th width="80px">{{ 'points' | i18n:loc.ale:'common' }}</th><th width="80px">{{ 'distance' | i18n:loc.ale:'target_finder' }}</th><th width="150px">{{ 'nearest' | i18n:loc.ale:'target_finder' }}</th><th width="90px"></th></tr></thead>
+                        <thead><tr><th width="80px">{{ 'coords' | i18n:loc.ale:'target_finder' }}</th><th>{{ 'village' | i18n:loc.ale:'common' }}</th><th width="80px">{{ 'points' | i18n:loc.ale:'common' }}</th><th width="80px">{{ 'distance' | i18n:loc.ale:'target_finder' }}</th><th width="130px">{{ 'nearest' | i18n:loc.ale:'target_finder' }}</th><th width="150px"></th></tr></thead>
                         <tbody>
                             <tr ng-repeat="target in conquer">
                                 <td class="text-center"><a href="#" class="coords" ng-click="jumpToVillage(target.x, target.y)">{{ target.x }}|{{ target.y }}</a></td>
@@ -75,13 +82,39 @@
                                 <td class="text-center">{{ target.points | number }}</td>
                                 <td class="text-center">{{ target.distance | number:1 }}</td>
                                 <td><span class="ff-cell-fix">{{ target.nearest }}</span></td>
-                                <td class="text-center"><a href="#" class="btn-border btn-orange small-button" ng-click="plan(target)">{{ 'plan' | i18n:loc.ale:'target_finder' }}</a></td>
+                                <td class="text-center"><a href="#" class="btn-border btn-orange small-button" ng-click="plan(target)">{{ 'plan' | i18n:loc.ale:'target_finder' }}</a> <a href="#" class="btn-border btn-orange small-button" ng-click="keepTarget(target)">{{ 'keep' | i18n:loc.ale:'target_finder' }}</a></td>
                             </tr>
                         </tbody>
                     </table>
                     <p class="hint">{{ 'odds' | i18n:loc.ale:'target_finder' }} <span ng-repeat="odd in odds track by $index" ng-show="odd > 0"><b>{{ $index + 1 }}</b>: {{ odd }}% &nbsp;</span></p>
                 </div>
-                <p class="text-center" ng-show="loading">{{ 'loading' | i18n:loc.ale:'target_finder' }}</p>
+                <div ng-show="selectedTab === 'notes'">
+                    <p class="intro">{{ 'notes_intro' | i18n:loc.ale:'target_finder' }}</p>
+                    <div class="fields">
+                        <label>{{ 'coords' | i18n:loc.ale:'target_finder' }}<input type="text" class="textfield-border text-center" placeholder="500|500" ng-model="noteForm.coords"></label>
+                        <a href="#" class="btn-border btn-green small-button" ng-click="addNote(noteForm.coords)">{{ (working ? 'working' : 'add') | i18n:loc.ale:'target_finder' }}</a>
+                    </div>
+                    <p class="text-center bad" ng-show="noteError">{{ noteError | i18n:loc.ale:'target_finder' }}</p>
+                    <p class="text-center" ng-show="!notes.length">{{ 'no_notes' | i18n:loc.ale:'target_finder' }}</p>
+                    <div class="target-note" ng-repeat="target in notes">
+                        <div class="head"><b><a href="#" class="coords" ng-click="jumpToVillage(target.x, target.y)">{{ target.name }} ({{ target.x }}|{{ target.y }})</a></b><span ng-show="target.player"> — {{ target.player }}</span> · {{ target.points | number }} {{ 'points' | i18n:loc.ale:'common' }}</div>
+                        <div><b>{{ 'troops' | i18n:loc.ale:'target_finder' }}</b>
+                            <span ng-show="target.unitsDay"><span class="unit" ng-repeat="(unit, amount) in target.units"><span class="icon-20x20-unit-{{ unit }}"></span> {{ amount | number }}</span> ({{ target.unitsDay }})</span>
+                            <span ng-show="!target.unitsDay">{{ 'never_seen' | i18n:loc.ale:'target_finder' }}</span>
+                            <span ng-show="target.away"> · {{ 'away' | i18n:loc.ale:'target_finder' }} {{ target.away | number }}</span>
+                            <span ng-show="target.wallDay"> · <b>{{ 'wall' | i18n:loc.ale:'target_finder' }}</b> {{ target.wall }} ({{ target.wallDay }})</span></div>
+                        <input type="text" class="textfield-border note-text" maxlength="200" placeholder="{{ 'note' | i18n:loc.ale:'target_finder' }}" ng-model="target.note" ng-change="saveNote(target)">
+                        <div class="actions">
+                            <span ng-show="target.again" ng-class="{good: target.ready}">{{ (target.ready ? 'again_now' : 'again_at') | i18n:loc.ale:'target_finder' }} {{ target.ready ? '' : target.againDay }}</span>
+                            <a href="#" class="btn-border btn-orange small-button" ng-repeat="hours in [8, 24, 48]" ng-click="setAgain(target, hours)">{{ 'again_in' | i18n:loc.ale:'target_finder' }} {{ hours }} h</a>
+                            <a href="#" class="btn-border btn-orange small-button" ng-show="target.again" ng-click="setAgain(target, 0)">{{ 'again_never' | i18n:loc.ale:'target_finder' }}</a>
+                            <a href="#" class="btn-border btn-orange small-button" ng-click="updateNote(target)">{{ 'update' | i18n:loc.ale:'target_finder' }}</a>
+                            <a href="#" class="btn-border btn-green small-button" ng-click="plan(target)">{{ 'plan' | i18n:loc.ale:'target_finder' }}</a>
+                            <a href="#" class="btn-border btn-red small-button" ng-click="removeNote(target)">{{ 'remove' | i18n:loc.ale:'target_finder' }}</a>
+                        </div>
+                    </div>
+                </div>
+                <p class="text-center" ng-show="loading && selectedTab !== 'notes'">{{ 'loading' | i18n:loc.ale:'target_finder' }}</p>
             </div>
         </div>
     </div>

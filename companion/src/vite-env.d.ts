@@ -16,13 +16,25 @@ declare global {
     setZoomFactor(factor: number): void;
     setAudioMuted(muted: boolean): void;
   }
+  type Notice = { id: number; at: number; kind: string; noble: boolean; world: string; title: string; body: string };
+  type Notices = { list: Notice[]; unread: number };
+  type WorldStatus = { id: number; world: string; running: string[]; attacks: number; nobles: number; arrive: number; offline: boolean };
+  type GameAlarm = { world: string; title: string; body: string };
   interface Window {
     /** Só existe dentro do Electron. */
     tw2?: {
       setCloseToTray: (value: boolean) => void;
       setEstratega: (value: boolean) => void;
       setActiveView: (id: number) => void;
-      setOptions: (value: { resume: boolean; summary: boolean; summaryHour: number; autostart: boolean; discord: import("./lib/store").DiscordPrefs }) => void;
+      setOptions: (value: Pick<import("./lib/store").Prefs, "resume" | "summary" | "summaryHour" | "autostart" | "discord" | "pc" | "quiet" | "nobleAlarm">) => void;
+      notices: () => Promise<Notices | null>;
+      readNotices: () => void;
+      clearNotices: () => void;
+      onNotices: (callback: (notices: Notices) => void) => () => void;
+      status: () => Promise<WorldStatus[]>;
+      onStatus: (callback: (worlds: WorldStatus[]) => void) => () => void;
+      stopAll: () => Promise<void>;
+      onAlarm: (callback: (alarm: GameAlarm) => void) => () => void;
       discordStatus: () => Promise<boolean>;
       discordSet: (url: string | null) => Promise<boolean>;
       discordTest: () => Promise<boolean>;

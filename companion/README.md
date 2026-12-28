@@ -5,7 +5,9 @@ Aplicação para Windows que abre o Tribal Wars 2 em janela inteira, com a Estra
 ## O que tem
 - **Vários mundos em separadores**, que reabrem na vez seguinte e entram logo no mundo.
 - **Ícone junto ao relógio**, para continuar ligada com a janela fechada.
-- **Definições**: Estratega TW2, Discord, arranque com o Windows, cópias e atualizações.
+- **Central de avisos**: tudo o que aconteceu fica guardado, e cada aviso pode ir para o Windows, para o Discord ou para nenhum. Há horas de silêncio e um alarme para possíveis nobres.
+- **Página para o telemóvel**: ataques, aldeias, gráficos e ligar ou desligar cada parte, em casa ou por Tailscale.
+- **Definições**: avisos, Estratega TW2, telemóvel, arranque com o Windows, cópias e atualizações.
 
 Os painéis de planeamento que existiam até à 0.8 saíram, porque a Estratega TW2 faz o mesmo dentro do jogo. O que lá estava continua guardado e segue nas cópias.
 

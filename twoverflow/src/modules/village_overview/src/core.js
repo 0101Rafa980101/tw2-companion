@@ -121,9 +121,11 @@ define('two/villageOverview/forecast', [], function () {
 
 define('two/villageOverview', [
     'two/villageOverview/forecast',
+    'two/villageGoals',
     'conf/buildingTypes'
 ], function (
     createForecast,
+    villageGoals,
     BUILDING_TYPES
 ) {
     const RESOURCES = [
@@ -209,7 +211,7 @@ define('two/villageOverview', [
         });
     };
 
-    const getVillage = function (village, haul) {
+    const getVillage = function (village, haul, goal) {
         const villageId = village.getId();
         const loot = (haul.villages[villageId] || 0) / HOURS;
         const info = {
@@ -240,6 +242,13 @@ define('two/villageOverview', [
 
         const builderQueue = getModule('two/builderQueue');
         const plan = builderQueue ? builderQueue.getVillagePlan(villageId) : false;
+        const levels = village.getBuildingData().getBuildingLevels();
+
+        if (goal) {
+            const job = info.jobs.find((job) => job.building === goal.building && job.level >= goal.level);
+
+            info.goal = villageGoals.getStatus(goal, levels[goal.building] || 0, job ? job.end : false);
+        }
 
         if (!plan) {
             return info;
@@ -247,8 +256,11 @@ define('two/villageOverview', [
 
         const now = Date.now();
         const forecast = getForecast(village, plan, loot);
-        const levels = village.getBuildingData().getBuildingLevels();
         const computed = village.getResources().getComputed();
+
+        if (goal && !info.goal.expected && forecast.steps[goal.building + goal.level] >= 0) {
+            info.goal = villageGoals.getStatus(goal, levels[goal.building] || 0, now + forecast.steps[goal.building + goal.level] * 1000);
+        }
 
         info.sequenceId = plan.sequenceId;
         info.next = plan.next;
@@ -287,9 +299,10 @@ define('two/villageOverview', [
 
     villageOverview.getVillages = function () {
         const haul = villageOverview.getHaul();
+        const goals = villageGoals.getAll();
 
         return Object.values(modelDataService.getSelectedCharacter().getVillages()).map(function (village) {
-            return getVillage(village, haul);
+            return getVillage(village, haul, goals[village.getId()]);
         }).sort(function (a, b) {
             return a.name < b.name ? -1 : 1;
         });

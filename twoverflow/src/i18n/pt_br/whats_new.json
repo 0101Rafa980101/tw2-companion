@@ -17,6 +17,13 @@
         "strategies": "O Planeador tem estratégias: em fila, escondido entre fakes, só fakes e demolir um edifício.",
         "weeks": "O Histórico mostra a evolução semanal de cada aldeia: saque, pontos e tropas.",
         "discord_choice": "Na aplicação, escolhes os avisos que vão para o Discord. Se o jogo bloquear, volta a abrir sozinho.",
-        "phone": "Na aplicação, podes ver no telemóvel o que se passa no jogo, em casa. Liga em Definições, Ver no telemóvel."
+        "phone": "Na aplicação, podes ver no telemóvel o que se passa no jogo, em casa. Liga em Definições, Ver no telemóvel.",
+        "defense_plan": "Avisos: que ataques parecem fakes, até que horas cada aldeia pode mandar apoio e um botão para o agendar.",
+        "noble_alarm": "Avisos: um alarme que se repete quando vem um possível nobre.",
+        "target_notes": "Alvos: segue as aldeias que quiseres, com nota, última espionagem e lembrete.",
+        "templates": "Planeador: guarda uma estratégia e repete-a noutro alvo.",
+        "balance": "Histórico: tropas perdidas e mortas por semana, e que batalhas compensaram.",
+        "goals": "Construção: uma meta por aldeia, com aviso se ficar atrasada.",
+        "phone_more": "No telemóvel já ligas e desligas cada parte, vês gráficos e a hora a que cada armazém enche."
     }
 }

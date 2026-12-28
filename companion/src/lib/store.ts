@@ -1,5 +1,7 @@
 /** Que avisos vão para o Discord. */
-export type DiscordPrefs = { attacks: "all" | "nobles" | "none"; full: boolean; stopped: boolean; session: boolean; summary: boolean };
+export const ALERTS = ["session", "stopped", "commander", "full", "soon", "idle", "goal", "target", "nobles", "summary", "weekly"] as const;
+export type Alert = (typeof ALERTS)[number];
+export type DiscordPrefs = { attacks: "all" | "nobles" | "none"; /** @everyone quando há nobres. */ mention: boolean } & Record<Alert, boolean>;
 /** Preferências. As das versões antigas (`detect` e outras) ficam guardadas sem serem usadas. */
 export type Prefs = {
   openGameOnStart: boolean; closeToTray: boolean;
@@ -11,6 +13,10 @@ export type Prefs = {
   /** Abrir a aplicação com o Windows. */
   autostart: boolean;
   discord: DiscordPrefs;
+  /** Avisos do Windows. */
+  pc: Record<Alert, boolean>;
+  quiet: { on: boolean; from: number; to: number };
+  nobleAlarm: boolean;
   [old: string]: unknown;
 };
 /** `state` são as listas dos painéis que existiram até à 0.8: guardam-se tal como estão, para as cópias e para voltar atrás. */
@@ -20,7 +26,8 @@ export type Root = { version: 2; active: string; worlds: World[]; prefs: Prefs; 
 
 export const STORAGE_KEY = "tw2.root";
 export const V04_KEY = "tw2.state";
-export const DEFAULT_PREFS: Prefs = { openGameOnStart: true, closeToTray: true, estratega: true, resume: true, summary: true, summaryHour: 22, autostart: false, discord: { attacks: "all", full: false, stopped: true, session: true, summary: true } };
+const alerts = (on: readonly Alert[]) => Object.fromEntries(ALERTS.map(k => [k, on.includes(k)])) as Record<Alert, boolean>;
+export const DEFAULT_PREFS: Prefs = { openGameOnStart: true, closeToTray: true, estratega: true, resume: true, summary: true, summaryHour: 22, autostart: false, discord: { attacks: "all", mention: false, ...alerts(["session", "stopped", "commander", "summary", "weekly"]) }, pc: { ...alerts(ALERTS), soon: false }, quiet: { on: false, from: 23, to: 8 }, nobleAlarm: true };
 
 let counter = 0;
 export const uid = () => `${Date.now().toString(36)}-${(counter++).toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -34,14 +41,15 @@ export function sanitizePrefs(input: unknown): Prefs {
   const r = isObject(input) ? input : {};
   const d = DEFAULT_PREFS;
   const flag = (key: string) => (typeof r[key] === "boolean" ? r[key] : d[key]) as boolean;
-  const hour = r.summaryHour;
-  const w = isObject(r.discord) ? r.discord : {}, dw = d.discord;
-  const warn = (key: "full" | "stopped" | "session" | "summary") => (typeof w[key] === "boolean" ? w[key] : dw[key]);
+  const hour = (v: unknown, other: number) => (typeof v === "number" && Number.isInteger(v) && v >= 0 && v <= 23 ? v : other);
+  const w = isObject(r.discord) ? r.discord : {}, q = isObject(r.quiet) ? r.quiet : {};
+  const choices = (v: unknown, other: Record<Alert, boolean>) => Object.fromEntries(ALERTS.map(k => [k, isObject(v) && typeof v[k] === "boolean" ? v[k] : other[k]])) as Record<Alert, boolean>;
   return {
     ...r, openGameOnStart: flag("openGameOnStart"), closeToTray: flag("closeToTray"), estratega: flag("estratega"),
-    discord: { attacks: w.attacks === "nobles" || w.attacks === "none" ? w.attacks : "all", full: warn("full"), stopped: warn("stopped"), session: warn("session"), summary: warn("summary") },
+    discord: { attacks: w.attacks === "nobles" || w.attacks === "none" ? w.attacks : "all", mention: w.mention === true, ...choices(w, d.discord) },
+    pc: choices(r.pc, d.pc), nobleAlarm: flag("nobleAlarm"), quiet: { on: q.on === true, from: hour(q.from, d.quiet.from), to: hour(q.to, d.quiet.to) },
     resume: flag("resume"), summary: flag("summary"), autostart: flag("autostart"),
-    summaryHour: typeof hour === "number" && Number.isInteger(hour) && hour >= 0 && hour <= 23 ? hour : d.summaryHour
+    summaryHour: hour(r.summaryHour, d.summaryHour)
   };
 }
 

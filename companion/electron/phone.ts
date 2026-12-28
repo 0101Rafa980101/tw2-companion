@@ -1,4 +1,4 @@
-// Página para ver o jogo no telemóvel, servida por este computador à rede de casa. Só mostra e pára; nunca dá ordens de jogo.
+// Página para ver o jogo no telemóvel, servida por este computador à rede de casa. Mostra, liga e desliga partes da Estratega TW2; nunca dá ordens de jogo.
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import fs from "node:fs";
 import http from "node:http";
@@ -46,12 +46,25 @@ type Config = {
   /** O código fica cifrado neste computador. Haver código é estar ligado. */
   load: () => string | null; save: (token: string | null) => boolean;
   state: () => Promise<unknown>; stop: () => Promise<void>;
+  /** Ligar ou desligar uma parte; falso se o pedido não fizer sentido. */
+  turn: (request: unknown) => Promise<boolean>;
 };
+const BODY = 500;
 
 export function createPhone(c: Config) {
   let server: http.Server | null = null, token: string | null = null, error: string | null = null;
 
+  /** Lê sempre até ao fim, mas só guarda pedidos pequenos. */
+  const read = (req: http.IncomingMessage) => new Promise<string>(done => {
+    let body = "", size = 0;
+    req.on("data", (d: Buffer) => { size += d.length; if (size <= BODY) body += d.toString("utf8"); });
+    req.on("end", () => done(size <= BODY ? body : ""));
+    req.on("error", () => done(""));
+  });
+  const parse = (body: string): unknown => { try { return JSON.parse(body) as unknown; } catch { return null; } };
+
   async function answer(req: http.IncomingMessage, res: http.ServerResponse) {
+    const sent = read(req);
     const send = (status: number, type: string, body: string | Buffer) => { res.writeHead(status, { ...HEADERS, "content-type": type }); res.end(body); };
     const json = (status: number, body: unknown) => send(status, "application/json; charset=utf-8", JSON.stringify(body));
     // Endereço em números e só da rede privada: um site na internet não consegue fazer-se passar por esta página.
@@ -62,6 +75,7 @@ export function createPhone(c: Config) {
     if (!key || !token || !same(key, token)) { json(401, { error: "codigo" }); return; }
     if (url === "/api/estado" && req.method === "GET") json(200, await c.state());
     else if (url === "/api/parar" && req.method === "POST") { await c.stop(); json(200, await c.state()); }
+    else if (url === "/api/ligar" && req.method === "POST") { if (await c.turn(parse(await sent))) json(200, await c.state()); else json(400, { error: "pedido" }); }
     else json(404, { error: "nada" });
   }
 
@@ -74,7 +88,6 @@ export function createPhone(c: Config) {
   });
   const listen = () => new Promise<void>(done => {
     const s = http.createServer({ requestTimeout: 10_000, headersTimeout: 10_000 }, (req, res) => {
-      req.resume();
       answer(req, res).catch((e: unknown) => { console.error("Telemóvel:", e); if (!res.headersSent) res.writeHead(500, HEADERS); res.end(); });
     });
     s.maxConnections = 30;

@@ -1,10 +1,12 @@
 define('two/history/ui', [
     'two/moduleWindow',
     'two/history',
+    'two/battleReports',
     'two/utils'
 ], function (
     moduleWindow,
     history,
+    battleReports,
     utils
 ) {
     const CHART_DAYS = 30;
@@ -45,6 +47,16 @@ define('two/history/ui', [
         $scope.totals = result.weeks.map((week, i) => $scope.villages.reduce((sum, village) => sum + (village.values[i] || 0), 0));
     };
 
+    const BATTLES_LIMIT = 40;
+
+    const updateBattles = function ($scope) {
+        const own = Object.values(modelDataService.getSelectedCharacter().getVillages()).map((village) => village.getX() + '|' + village.getY());
+        const balance = battleReports.getBalance(own);
+
+        $scope.battleWeeks = balance.weeks.slice(0, 8).map((week) => Object.assign({day: utils.formatDate(week.week, 'dd/MM')}, week));
+        $scope.battles = balance.battles.slice(0, BATTLES_LIMIT).map((battle) => Object.assign({day: utils.formatDate(battle.date, 'HH:mm dd/MM')}, battle));
+    };
+
     return function () {
         moduleWindow({
             id: 'history',
@@ -73,8 +85,25 @@ define('two/history/ui', [
                     $scope.view = view;
                 };
 
+                $scope.loadReports = function () {
+                    if ($scope.reading) {
+                        return;
+                    }
+
+                    $scope.reading = true;
+                    $scope.readError = false;
+                    battleReports.load().catch(function () {
+                        $scope.readError = true;
+                    }).then(function () {
+                        $scope.reading = false;
+                        updateBattles($scope);
+                        $scope.refresh();
+                    });
+                };
+
                 update($scope);
                 updateVillages($scope);
+                updateBattles($scope);
             }
         });
     };

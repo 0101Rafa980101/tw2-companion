@@ -15,10 +15,13 @@ define('two/battleReports', [
     const PAGE = 100;
     const PAGES = 3;
     const READ_LIMIT = 15;
-    const SAVED_LIMIT = 60;
+    const SAVED_LIMIT = 300;
+    // comparing is slow, the window shows only these.
+    const COMPARED_LIMIT = 60;
     const STORAGE_KEY = 'battle_reports';
     // the attacker lost nothing.
     const NO_LOSSES = 1;
+    const RESOURCES = ['wood', 'clay', 'iron'];
 
     const request = function (route, data) {
         return new Promise(function (resolve, reject) {
@@ -88,6 +91,7 @@ define('two/battleReports', [
             // when nobody comes back the attacker doesn't see the defense.
             hidden: !report.defUnits,
             win: !!report.attWon,
+            haul: report.haul ? RESOURCES.reduce((sum, type) => sum + (parseInt(report.haul[type], 10) || 0), 0) : 0,
             wallAfter: typeof report.wallAfter === 'number' ? report.wallAfter : null,
             options: {
                 luck: Math.round(luck * 10) / 10,
@@ -184,9 +188,80 @@ define('two/battleReports', [
      * always made with the current calculation.
      */
     battleReports.getSaved = function () {
-        return Lockr.get(getStorageKey(), [], true).map((report) => Object.assign(report, {
+        return Lockr.get(getStorageKey(), [], true).slice(0, COMPARED_LIMIT).map((report) => Object.assign(report, {
             comparison: compare(report)
         }));
+    };
+
+    // Monday, at noon because of the change of hour.
+    const getWeekStart = function (time) {
+        const day = new Date(time);
+
+        day.setHours(12, 0, 0, 0);
+        day.setDate(day.getDate() - (day.getDay() + 6) % 7);
+
+        return day.getTime();
+    };
+
+    /**
+     * Troops lost and killed, in provisions, and what was brought.
+     *
+     * @param {Array<String>} own Coordinates of the player villages, as "500|500".
+     * @return {{battles: Array, weeks: Array}} The newest on top.
+     */
+    battleReports.getBalance = function (own) {
+        const isOwn = (side) => own.includes(side.x + '|' + side.y);
+        const weeks = {};
+        const battles = [];
+
+        Lockr.get(getStorageKey(), [], true).forEach(function (report) {
+            // the ones read by the old versions don't say the side.
+            const side = report.side || (isOwn(report.attacker) ? 'attacker' : isOwn(report.defender) ? 'defender' : false);
+
+            if (!side) {
+                return;
+            }
+
+            const other = side === 'attacker' ? 'defender' : 'attacker';
+            const unknown = side === 'attacker' && report.hidden;
+            const entry = {
+                id: report.id,
+                date: report.date,
+                side: side,
+                name: report[other].name,
+                x: report[other].x,
+                y: report[other].y,
+                win: side === 'attacker' ? report.win : !report.win,
+                lost: battle.getFood(report[side].losses),
+                killed: unknown ? 0 : battle.getFood(report[other].losses),
+                unknown: unknown,
+                haul: (report.haul || 0) * (side === 'attacker' ? 1 : -1)
+            };
+            const start = getWeekStart(report.date);
+            const week = weeks[start] = weeks[start] || {
+                week: start,
+                battles: 0,
+                wins: 0,
+                lost: 0,
+                killed: 0,
+                unknown: 0,
+                haul: 0
+            };
+
+            entry.worth = !unknown && entry.killed >= entry.lost;
+            week.battles++;
+            week.wins += entry.win ? 1 : 0;
+            week.unknown += unknown ? 1 : 0;
+            ['lost', 'killed', 'haul'].forEach((key) => {
+                week[key] += entry[key];
+            });
+            battles.push(entry);
+        });
+
+        return {
+            battles: battles.sort((a, b) => b.date - a.date),
+            weeks: Object.values(weeks).sort((a, b) => b.week - a.week)
+        };
     };
 
     /**
@@ -230,6 +305,7 @@ define('two/battleReports', [
 
                 if (report) {
                     report.id = item.id;
+                    report.side = item.type === 'defense' ? 'defender' : 'attacker';
                     added.push(report);
                 }
             }

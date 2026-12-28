@@ -60,6 +60,28 @@
                     </tbody>
                 </table>
                 <p class="hint">{{ 'villages_hint' | i18n:loc.ale:'village_overview' }}</p>
+                <h5 class="twx-section">{{ 'goals' | i18n:loc.ale:'village_overview' }}</h5>
+                <table class="tbl-border-light tbl-content header-center villages" ng-show="goals.length">
+                    <thead><tr><th>{{ 'village' | i18n:loc.ale:'common' }}</th><th>{{ 'goal' | i18n:loc.ale:'village_overview' }}</th><th>{{ 'goal_day' | i18n:loc.ale:'village_overview' }}</th><th>{{ 'goal_expected' | i18n:loc.ale:'village_overview' }}</th><th></th></tr></thead>
+                    <tbody>
+                        <tr ng-repeat="village in goals">
+                            <td><b>{{ village.name }}</b></td>
+                            <td class="text-center">{{ village.goal.building | i18n:loc.ale:'building_names' }} {{ village.goal.level }}</td>
+                            <td class="text-center">{{ village.goal.day }}</td>
+                            <td class="text-center"><b ng-class="{good: village.goal.state === 'done' || village.goal.state === 'ontime', bad: village.goal.state === 'late'}">{{ 'goal_' + village.goal.state | i18n:loc.ale:'village_overview' }}</b><span ng-show="village.goal.expected && village.goal.state !== 'done'"> ({{ village.goal.expectedDay }})</span></td>
+                            <td class="text-center"><a href="#" class="btn-border btn-red small-button" ng-click="removeGoal(village)">{{ 'goal_remove' | i18n:loc.ale:'village_overview' }}</a></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="fields">
+                    <label>{{ 'village' | i18n:loc.ale:'common' }}<select class="textfield-border" ng-model="goalForm.village" ng-options="village.id as village.name for village in villages"></select></label>
+                    <label>{{ 'goal' | i18n:loc.ale:'village_overview' }}<select class="textfield-border" ng-model="goalForm.building" ng-options="building.id as building.name for building in goalBuildings"></select></label>
+                    <label>{{ 'goal_level' | i18n:loc.ale:'village_overview' }}<input type="text" class="textfield-border text-center" ng-model="goalForm.level"></label>
+                    <label>{{ 'goal_day' | i18n:loc.ale:'village_overview' }}<input type="text" class="textfield-border text-center" ng-model="goalForm.day"></label>
+                    <a href="#" class="btn-border btn-green small-button" ng-click="saveGoal()">{{ 'goal_save' | i18n:loc.ale:'village_overview' }}</a>
+                </div>
+                <p class="text-center bad" ng-show="goalError">{{ goalError | i18n:loc.ale:'village_overview' }}</p>
+                <p class="hint">{{ 'goals_hint' | i18n:loc.ale:'village_overview' }}</p>
                 <p class="hint" ng-show="!active.builder">{{ 'builder_stopped' | i18n:loc.ale:'village_overview' }}</p>
             </div>
         </div>

@@ -179,6 +179,12 @@
         "error_catapults": "No village has those catapults and axes in time.",
         "error_barbarian": "The target is a barbarian village. Choose the village of a player.",
         "error_no_found": "No more villages found.",
-        "error_all_late": "Those troops do not arrive in time. Choose a later arrival."
+        "error_all_late": "Those troops do not arrive in time. Choose a later arrival.",
+        "template": "Saved plan",
+        "template_save": "Save",
+        "template_hint": "Keeps the strategy, the units and the fakes, without the target nor the time",
+        "template_remove": "Delete this plan",
+        "error_template_name": "Write a name for the plan.",
+        "error_template_limit": "You already have 20 plans. Delete one first."
     }
 }

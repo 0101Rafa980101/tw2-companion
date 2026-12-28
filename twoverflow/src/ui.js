@@ -168,6 +168,14 @@ define('two/ui', [
         $count.style.display = active.length ? 'block' : 'none';
     };
 
+    const stopModule = function (module) {
+        module.stop();
+
+        if (module.secondVillage) {
+            module.secondVillage.stop();
+        }
+    };
+
     /**
      * Stop everything that plays for the user.
      */
@@ -179,13 +187,7 @@ define('two/ui', [
         }
 
         getActive().forEach(function (label) {
-            const module = getModule(label);
-
-            module.stop();
-
-            if (module.secondVillage) {
-                module.secondVillage.stop();
-            }
+            stopModule(getModule(label));
         });
 
         updateMenu();
@@ -274,6 +276,30 @@ define('two/ui', [
     };
 
     interfaceOverflow.isRunning = isRunning;
+
+    /**
+     * Everything that can be turned on and off.
+     */
+    interfaceOverflow.getModules = function () {
+        return Object.keys(MENU).filter((label) => items[label] && getModule(label)).map((label) => ({
+            label: label,
+            name: interfaceOverflow.getName(label),
+            on: isRunning(label)
+        }));
+    };
+
+    interfaceOverflow.stop = function (label) {
+        const module = getModule(label);
+
+        if (!module || !module.isRunning()) {
+            return false;
+        }
+
+        stopModule(module);
+        updateMenu();
+
+        return true;
+    };
 
     interfaceOverflow.start = function (label) {
         const module = getModule(label);

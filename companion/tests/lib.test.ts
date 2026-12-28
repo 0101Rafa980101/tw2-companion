@@ -46,4 +46,9 @@ describe("dados guardados", () => {
     expect(gameOrigin("https://pt.tribalwars2.com/game.php?token=abc")).toBe("https://pt.tribalwars2.com/");
     for (const bad of ["https://tribalwars2.com.evil.pt/", "javascript:alert(1)", null]) expect(gameOrigin(bad)).toBe("https://www.tribalwars2.com/");
   });
+  it("mantém as escolhas do Discord da 0.11 e junta os avisos novos", () => {
+    const { prefs } = sanitizeRoot({ prefs: { discord: { attacks: "nobles", full: true, stopped: false, session: true, summary: false }, quiet: { on: true, from: 25, to: 7 } } });
+    expect(prefs.discord).toMatchObject({ attacks: "nobles", full: true, stopped: false, summary: false, weekly: true, mention: false });
+    expect(prefs).toMatchObject({ nobleAlarm: true, quiet: { on: true, from: 23, to: 7 }, pc: { idle: true, soon: false } });
+  });
 });

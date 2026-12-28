@@ -15,6 +15,20 @@
         "no_builder": "Fora do Builder",
         "villages_hint": "Datas com a produção real e o Farm das últimas 24 horas, se não gastares recursos em tropas.",
         "builder_stopped": "O Builder está parado: as datas só contam se o iniciares.",
-        "close": "Fechar"
+        "close": "Fechar",
+        "goals": "Metas",
+        "goal": "Edifício",
+        "goal_level": "Nível",
+        "goal_day": "Até",
+        "goal_expected": "Previsão",
+        "goal_done": "Feito",
+        "goal_ontime": "A tempo",
+        "goal_late": "Atrasada",
+        "goal_unknown": "Fora da sequência do Builder",
+        "goal_remove": "Tirar",
+        "goal_save": "Guardar meta",
+        "error_day": "Escreve um dia que ainda não passou, como 31/12/2027.",
+        "error_level": "Esse edifício não tem esse nível.",
+        "goals_hint": "Uma meta por aldeia. Se ficar atrasada, aparece em O que faço agora."
     }
 }

@@ -11,6 +11,25 @@
                 <div class="choices">
                     <a href="#" class="btn-border small-button" ng-class="{'btn-green': view === 'player', 'btn-orange': view !== 'player'}" ng-click="setView('player')">{{ 'view_player' | i18n:loc.ale:'history' }}</a>
                     <a href="#" class="btn-border small-button" ng-class="{'btn-green': view === 'villages', 'btn-orange': view !== 'villages'}" ng-click="setView('villages')">{{ 'view_villages' | i18n:loc.ale:'history' }}</a>
+                    <a href="#" class="btn-border small-button" ng-class="{'btn-green': view === 'battles', 'btn-orange': view !== 'battles'}" ng-click="setView('battles')">{{ 'view_battles' | i18n:loc.ale:'history' }}</a>
+                </div>
+                <div ng-show="view === 'battles'">
+                    <div class="choices"><a href="#" class="btn-border btn-green small-button" ng-click="loadReports()">{{ (reading ? 'reading' : 'read_reports') | i18n:loc.ale:'history' }}</a></div>
+                    <p class="text-center bad" ng-show="readError">{{ 'read_error' | i18n:loc.ale:'history' }}</p>
+                    <p class="text-center" ng-show="!battles.length">{{ 'no_battles' | i18n:loc.ale:'history' }}</p>
+                    <div ng-show="battles.length">
+                        <h5 class="twx-section">{{ 'battle_weeks' | i18n:loc.ale:'history' }}</h5>
+                        <table class="tbl-border-light tbl-content tbl-medium-height header-center">
+                            <thead><tr><th>{{ 'week_of' | i18n:loc.ale:'history' }}</th><th>{{ 'fights' | i18n:loc.ale:'history' }}</th><th>{{ 'wins' | i18n:loc.ale:'history' }}</th><th>{{ 'killed' | i18n:loc.ale:'history' }}</th><th>{{ 'lost' | i18n:loc.ale:'history' }}</th><th>{{ 'haul' | i18n:loc.ale:'history' }}</th></tr></thead>
+                            <tbody><tr ng-repeat="week in battleWeeks"><td class="text-center">{{ week.day }}</td><td class="text-center">{{ week.battles }}</td><td class="text-center">{{ week.wins }}</td><td class="text-center">{{ week.killed | number }}<span ng-show="week.unknown">+</span></td><td class="text-center" ng-class="{bad: week.lost > week.killed}">{{ week.lost | number }}</td><td class="text-center">{{ week.haul | number }}</td></tr></tbody>
+                        </table>
+                        <h5 class="twx-section">{{ 'last_battles' | i18n:loc.ale:'history' }}</h5>
+                        <table class="tbl-border-light tbl-content tbl-medium-height header-center">
+                            <thead><tr><th width="100px">{{ 'day' | i18n:loc.ale:'history' }}</th><th>{{ 'against' | i18n:loc.ale:'history' }}</th><th width="90px">{{ 'killed' | i18n:loc.ale:'history' }}</th><th width="90px">{{ 'lost' | i18n:loc.ale:'history' }}</th><th width="90px">{{ 'haul' | i18n:loc.ale:'history' }}</th><th width="110px">{{ 'worth' | i18n:loc.ale:'history' }}</th></tr></thead>
+                            <tbody><tr ng-repeat="battle in battles"><td class="text-center">{{ battle.day }}</td><td><span class="ff-cell-fix">{{ 'side_' + battle.side | i18n:loc.ale:'history' }} {{ battle.name }} ({{ battle.x }}|{{ battle.y }})</span></td><td class="text-center"><span ng-show="battle.unknown">?</span><span ng-show="!battle.unknown">{{ battle.killed | number }}</span></td><td class="text-center">{{ battle.lost | number }}</td><td class="text-center">{{ battle.haul | number }}</td><td class="text-center"><span ng-show="battle.unknown">?</span><span class="good" ng-show="battle.worth">{{ 'yes' | i18n:loc.ale:'history' }}</span><span class="bad" ng-show="!battle.worth && !battle.unknown">{{ 'no' | i18n:loc.ale:'history' }}</span></td></tr></tbody>
+                        </table>
+                    </div>
+                    <p class="hint">{{ 'battles_hint' | i18n:loc.ale:'history' }}</p>
                 </div>
                 <div ng-show="view === 'villages'">
                     <div class="choices">

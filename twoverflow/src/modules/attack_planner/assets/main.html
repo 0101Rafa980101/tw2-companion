@@ -42,6 +42,13 @@
                     <a href="#" class="btn-border btn-orange small-button" ng-click="shareCode()" tooltip="" tooltip-content="{{ 'code_share_hint' | i18n:loc.ale:'attack_planner' }}">{{ 'code_share' | i18n:loc.ale:'attack_planner' }}</a>
                     <a href="#" class="btn-border btn-orange small-button" ng-click="useCode()" tooltip="" tooltip-content="{{ 'code_use_hint' | i18n:loc.ale:'attack_planner' }}">{{ 'code_use' | i18n:loc.ale:'attack_planner' }}</a>
                 </div>
+                <div class="fields plan-code" ng-show="selectedTab !== 'battle'">
+                    <label>{{ 'template' | i18n:loc.ale:'attack_planner' }}<input type="text" class="textfield-border text-center" maxlength="30" ng-model="form.template"></label>
+                    <a href="#" class="btn-border btn-orange small-button" ng-click="saveTemplate()" tooltip="" tooltip-content="{{ 'template_hint' | i18n:loc.ale:'attack_planner' }}">{{ 'template_save' | i18n:loc.ale:'attack_planner' }}</a>
+                </div>
+                <div class="choices" ng-show="selectedTab !== 'battle' && templates.length">
+                    <span class="template" ng-repeat="template in templates"><a href="#" class="btn-border btn-orange small-button" ng-click="useTemplate(template.name)">{{ template.name }}</a><a href="#" class="btn-border btn-red small-button" ng-click="removeTemplate(template.name)" tooltip="" tooltip-content="{{ 'template_remove' | i18n:loc.ale:'attack_planner' }}">×</a></span>
+                </div>
                 <div ng-show="selectedTab === 'plan'">
                     <p class="intro">{{ 'plan_intro' | i18n:loc.ale:'attack_planner' }}</p>
                     <div class="choices">

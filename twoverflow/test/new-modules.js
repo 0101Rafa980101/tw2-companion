@@ -15,7 +15,7 @@ const game = {'conf/unitTypes': {SPEAR: 'spear', SWORD: 'sword', AXE: 'axe', ARC
 
 function load (module, files, deps, globals, stored) {
     const out = {}, handlers = {}, triggers = [], timers = [], listeners = {};
-    const base = {hasOwn: Object.prototype.hasOwnProperty, eventTypeProvider: EV, routeProvider: EV, villageService: {initializeVillage () {}}, resourceService: {updateMaxStorage () {}, compute () {}}, window: {},
+    const base = {hasOwn: Object.prototype.hasOwnProperty, eventTypeProvider: EV, routeProvider: EV, villageService: {initializeVillage () {}}, resourceService: {updateMaxStorage () {}, compute () {}}, window: {}, document: {addEventListener () {}},
         $rootScope: {loc: {ale: 'x'}, $on: (e, f) => { listeners[e] = f; }}, $filter: () => (k) => k, setInterval: (f) => timers.push(f), clearInterval () {}, setTimeout: (f, ms) => { if (ms < 5000) { setImmediate(f); } }, clearTimeout () {}, ...globals};
     let settings;
     const Settings = function (c) { const v = {}; for (const k in c.settingsMap) { v[k] = c.settingsMap[k].default; } settings = Object.assign(v, stored); this.getAll = () => copy(settings); this.get = (k) => settings[k]; this.onChange = () => {}; };
@@ -108,9 +108,11 @@ async function main () {
     commands.push(cmd(4, 'snob')); A.listeners.COMMAND_INCOMING(); await tick(); await tick(); ok('noble is highlighted', spoken[1] === 'alert_noble');
     al.stop(); commands.push(cmd(5, 'ram')); A.listeners.COMMAND_INCOMING(); await tick(); await tick(); ok('stopped: silent', spoken.length === 2);
     spoken.length = 0; commands = []; A = alerts({nobles_only: true}); al = A.out['two/attackAlert']; al.init(); al.start(); commands = [cmd(6, 'ram')]; A.listeners.COMMAND_INCOMING(); await tick(); await tick(); ok('only nobles', !spoken.length);
+    A = alerts({}); al = A.out['two/attackAlert']; al.init(); al.start(); al.useExternalAlarm(true); spoken.length = 0; commands.push(cmd(7, 'ram')); A.listeners.COMMAND_INCOMING(); await tick(); await tick(); const hushed = spoken.length; commands.push(cmd(8, 'snob')); A.listeners.COMMAND_INCOMING(); await tick(); await tick(); ok('quiet hours of the app: only nobles', hushed === 0 && spoken.length === 1 && !al.isAlarmOn());
+    A = alerts({}); al = A.out['two/attackAlert']; al.init(); al.start(); commands.push(cmd(9, 'snob')); A.listeners.COMMAND_INCOMING(); await tick(); await tick(); const rings = al.isAlarmOn(); al.stopAlarm(); ok('alarm of nobles without the app', rings && !al.isAlarmOn());
 
     // ---- forecast
-    const F = load('village_overview', ['core.js'], {}, {}).out['two/villageOverview/forecast'];
+    const F = load('village_overview', ['goals.js', 'core.js'], {}, {}).out['two/villageOverview/forecast'];
     const base = (o) => ({sequence: ['a', 'a', 'b'], levels: {a: 0, b: 0}, jobs: [], slots: 1, stock: {wood: 0, clay: 0, iron: 0}, loot: 0, getProduction: () => 3600, getStorage: () => 1e6, getCosts: () => ({wood: 100, clay: 50, iron: 0}), getBuildTime: () => 40, ...o});
     let f = F(base()); ok('forecast waits for resources', Math.round(f.steps.a1) === 140 && Math.round(f.steps.a2) === 240 && Math.round(f.complete) === 340, JSON.stringify(f));
     f = F(base({stock: {wood: 1e4, clay: 1e4, iron: 0}, slots: 2})); ok('forecast: one building at a time', Math.round(f.complete) === 120, f.complete);

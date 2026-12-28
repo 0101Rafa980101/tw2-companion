@@ -22,6 +22,25 @@
         "weeks_farm": "Farm of each week (estimate)",
         "weeks_points": "Points gained each week",
         "weeks_troops": "Change of the troops each week, in provisions",
-        "weeks_hint": "The weeks start on Monday. It only counts since this version and with the game open, so the first week is incomplete."
+        "weeks_hint": "The weeks start on Monday. It only counts since this version and with the game open, so the first week is incomplete.",
+        "view_battles": "Battles",
+        "read_reports": "Read the new reports",
+        "reading": "Reading...",
+        "read_error": "The game didn't answer. Try again.",
+        "no_battles": "There are no battles read yet.",
+        "battle_weeks": "Balance by week, troops in provisions",
+        "fights": "Battles",
+        "wins": "Won",
+        "killed": "Killed",
+        "lost": "Lost",
+        "haul": "Loot",
+        "last_battles": "Last battles",
+        "against": "Battle",
+        "worth": "Killed more?",
+        "side_attacker": "Attacked",
+        "side_defender": "Defended from",
+        "yes": "Yes",
+        "no": "No",
+        "battles_hint": "Only the battles with losses are read, 15 at a time. The question mark is when nobody came back to tell what was killed. In the defense, the loot is what was taken from you."
     }
 }

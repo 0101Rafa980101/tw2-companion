@@ -21,6 +21,27 @@
         "search": "Search",
         "per_hour": "Gives you / hour",
         "avoid_until": "avoided until",
-        "allow": "Attack again"
+        "allow": "Attack again",
+        "tab_notes": "My targets",
+        "notes_intro": "Villages that you want to follow: what your spies saw, a note and when to attack again.",
+        "add": "Add",
+        "working": "Working...",
+        "no_notes": "Add a target with its coordinates, or with Keep in the villages to conquer.",
+        "keep": "Keep",
+        "troops": "Troops",
+        "never_seen": "never seen by your spies",
+        "away": "away:",
+        "wall": "Wall",
+        "note": "Note",
+        "again_now": "Time to attack again",
+        "again_at": "Attack again at",
+        "again_in": "Remind in",
+        "again_never": "Don't remind",
+        "update": "Update",
+        "remove": "Remove",
+        "error_target": "There is no village in those coordinates.",
+        "error_repeated": "That village is already on the list.",
+        "error_limit": "The list is full, with 100 villages.",
+        "error_scout": "The game didn't answer. Try again."
     }
 }

@@ -29,6 +29,10 @@ const ICONS = {
   box: "M3.5 8L12 3.5 20.5 8v8.5L12 20.5 3.5 16.5zM3.5 8L12 12.5 20.5 8M12 12.5v8",
   hammer: "M13.5 9.5L5 18l2 2 8.5-8.5M11 5.5l3-2 6.5 6.5-2 2-2-.5-4.5-4.5z",
   wheat: "M12 21V8M12 8c-2-1-2-3.5 0-5 2 1.5 2 4 0 5zM12 13c-3 .3-4.5-1.2-4.5-4 3-.3 4.5 1.2 4.5 4zM12 13c3 .3 4.5-1.2 4.5-4-3-.3-4.5 1.2-4.5 4zM12 18c-3 .3-4.5-1.2-4.5-4 3-.3 4.5 1.2 4.5 4zM12 18c3 .3 4.5-1.2 4.5-4-3-.3-4.5 1.2-4.5 4z",
+  chart: "M4 20h16M7 16v-4M12 16V6M17 16v-7",
+  flag: "M6 21V4M6 4.5h11l-2.5 4 2.5 4H6",
+  bell: "M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15zM10 20.5h4",
+  crown: "M4 18.5h16M4.5 15.5L3.5 7l5 4L12 5l3.5 6 5-4-1 8.5z",
   link: "M4 4l16 16M8.5 8.5a6 6 0 0 0-1.2 1.2M5 7a11 11 0 0 0-2 2.2M12 6c3.6 0 6.8 1.3 9 3.2M15 12.5a5 5 0 0 1 1.5 1M12 18h.01"
 };
 function icon(name) {
@@ -53,7 +57,13 @@ const building = v => v.jobs.filter(j => at + j.time > Date.now());
 const isFull = (v, i) => v.storage > 0 && v.resources[i] >= v.storage * .95;
 const RES = ["Madeira", "Argila", "Ferro"];
 
-const attackRow = a => row("swords", "bad", [a.noble && el("span", { className: "tag" }, "Nobre"), el("b", {}, a.target)], [a.player, a.origin].filter(Boolean).join(", ") + (a.unit && !a.noble ? ` · ${a.unit}` : ""), [countdown(a.time), el("p", { className: "muted small" }, clock(at + a.time))]);
+const GUESS = { fake: ["Parece fake", "tag calm"], real: ["Parece a sério", "tag"] };
+/** Só aldeias que ainda vão a tempo: a hora é a última a que o apoio pode sair. */
+function help(a) {
+  const can = a.help.filter(h => at + h.time > Date.now());
+  return can.length ? `Apoio a tempo: ${can.map(h => `${h.name} até às ${clock(at + h.time)}`).join("; ")}` : "";
+}
+const attackRow = a => row(a.noble ? "crown" : "swords", a.guess === "fake" ? "" : "bad", [a.noble ? el("span", { className: "tag" }, "Nobre") : a.guess && el("span", { className: GUESS[a.guess][1] }, GUESS[a.guess][0]), el("b", {}, a.target)], [[a.player, a.origin].filter(Boolean).join(", ") + (a.unit && !a.noble ? ` · ${a.unit}` : ""), help(a)].filter(Boolean).join("\n"), [countdown(a.time), el("p", { className: "muted small" }, clock(at + a.time))]);
 
 function problems(l) {
   return l.villages.filter(v => v.ready).flatMap(v => {
@@ -66,6 +76,18 @@ function problems(l) {
   });
 }
 
+const KIND = { attack: ["swords", "bad"], session: ["link", "bad"], stopped: ["link", "bad"], commander: ["clock", "bad"], full: ["box", "warn"], soon: ["box", ""], idle: ["hammer", ""], goal: ["flag", "warn"], target: ["swords", ""], nobles: ["crown", ""], summary: ["chart", "ok"], weekly: ["chart", "ok"] };
+const noticeRow = x => row(...(x.noble ? ["crown", "bad"] : KIND[x.kind] || ["bell", ""]), [el("b", {}, x.title)], [x.world, x.body].filter(Boolean).join("\n"), [el("p", { className: "muted small" }, clock(x.at).replace(/:\d\d$/, ""))]);
+
+/** Ligar pede confirmação, porque a partir daí joga por ti. Desligar não. */
+function moduleRow(w, m) {
+  const active = m.on || m.paused;
+  const b = el("button", { type: "button", className: "switch", disabled: busy || !!problem, ariaLabel: m.name, onclick: () => turn(w, m, !active) });
+  b.setAttribute("role", "switch"); b.setAttribute("aria-checked", String(active));
+  return el("div", { className: "row module" }, el("div", {}, el("b", {}, m.name), m.paused && !m.on && el("p", { className: "warn small" }, "À espera do horário")), b);
+}
+let allModules = false;
+
 function summary(w, l) {
   const attacks = coming(l), first = attacks[0], alerts = problems(l), ready = l.villages.filter(v => v.ready);
   const total = Math.max(l.attacksTotal - (l.attacks.length - attacks.length), attacks.length);
@@ -75,10 +97,11 @@ function summary(w, l) {
       : el("section", { className: "hero" }, icon("shield"), el("p", { className: "big" }, "Tudo calmo"), el("p", { className: "muted" }, "Nenhum ataque a chegar")),
     el("div", { className: "tiles" }, ...[[short(l.farm), "Saque em 24 h"], [short(ready.reduce((s, v) => s + v.troops, 0)), "Tropas"], [`${n(ready.filter(v => building(v).length).length)} de ${n(l.villages.length)}`, "A construir"]].map(([v, t]) => el("section", {}, el("b", {}, v), el("span", {}, t)))),
     ...(alerts.length ? [heading("Precisa de atenção", n(alerts.length)), card(...alerts.slice(0, 6), more(alerts.length, 6))] : []),
-    heading("A trabalhar por ti", w.running.length ? n(w.running.length) : ""),
-    card(w.running.length ? el("div", { className: "chips" }, ...w.running.map(r => el("span", {}, r))) : el("p", { className: "muted" }, "Nada ligado"),
-      w.paused > 0 && el("p", { className: "warn small" }, `Em pausa pelo horário: ${n(w.paused)}`),
-      el("button", { id: "stop", type: "button", disabled: busy || !!problem || !(w.running.length || w.paused), onclick: stopAll }, busy ? "A parar…" : "Parar tudo"))
+    heading("A trabalhar por ti", w.running.length ? n(w.running.length) : "nada ligado"),
+    card(...l.modules.filter(m => allModules || m.on || m.paused).map(m => moduleRow(w, m)),
+      el("button", { type: "button", className: "quiet", onclick: () => { allModules = !allModules; render(); } }, allModules ? "Mostrar só o que está ligado" : "Ligar mais partes"),
+      el("button", { id: "stop", type: "button", disabled: busy || !!problem || !(w.running.length || w.paused), onclick: stopAll }, busy ? "Um momento…" : "Parar tudo")),
+    ...(state.notices.length ? [heading("Últimos avisos"), card(...state.notices.slice(0, 6).map(noticeRow))] : [])
   ];
 }
 function attacksView(w, l) {
@@ -89,10 +112,12 @@ function attacksView(w, l) {
 function village(v) {
   const head = el("div", { className: "head" }, el("h3", {}, v.name, " ", el("span", { className: "muted small" }, `${v.x}|${v.y}`)), el("span", { className: "muted small" }, `${n(v.points)} pontos`));
   if (!v.ready) return el("section", {}, head, el("p", { className: "muted small" }, "Ainda a carregar"));
-  const jobs = building(v);
+  const jobs = building(v), full = v.full !== null && v.full > 0 && at + v.full;
   return el("section", {}, head,
     el("div", { className: "res" }, ...RES.map((name, i) => el("div", { className: `r${i}` }, el("span", {}, name), el("progress", { max: v.storage || 1, value: v.resources[i], ariaLabel: `${name} no armazém` }), el("b", { className: isFull(v, i) ? "bad" : "" }, n(v.resources[i]))))),
     el("div", { className: "facts" }, el("span", {}, "Armazém ", el("b", {}, n(v.storage))), el("span", {}, "Tropas ", el("b", {}, n(v.troops))), el("span", {}, "Aprovisionamento livre ", el("b", { className: v.food <= 0 ? "bad" : "" }, n(v.food)))),
+    full && el("p", { className: `fills small${full - Date.now() < 36e5 ? " warn" : ""}` }, "O armazém enche às ", el("b", {}, clock(full).replace(/:\d\d$/, "")), " só com a produção"),
+    v.goal && row("flag", { done: "ok", late: "bad" }[v.goal.state] || "", [el("b", {}, `Meta: ${v.goal.name} ${v.goal.level}`)], `${{ done: "Feita", late: "Atrasada", ontime: "A tempo" }[v.goal.state] || "Fora da sequência do Construtor"}, até ${day(at + v.goal.time)}`),
     ...(jobs.length ? jobs.map((j, i) => row("hammer", "", [el("b", {}, `${j.name} ${j.level}`)], i === jobs.length - 1 && v.next ? `A seguir: ${v.next}` : "", [countdown(j.time)])) : [row("hammer", "warn", [el("b", {}, "Nada em construção")], v.next ? `A seguir: ${v.next}` : "")]));
 }
 const villagesView = (w, l) => [heading("Aldeias", n(l.villages.length)), ...l.villages.map(village)];
@@ -103,14 +128,60 @@ function commandsView(w, l) {
     card(...commands.map(c => row(c.type === "support" ? "shield" : "swords", "", [el("b", {}, c.target)], `${{ attack: "Ataque", support: "Apoio", relocate: "Transferência" }[c.type] || c.type} de ${c.origin}`, [countdown(c.time), el("p", { className: "muted small" }, `sai ${clock(at + c.time)}`)])), more(l.commandsTotal, l.commands.length))].filter(Boolean);
 }
 
-const TABS = [["resumo", "home", "Resumo", summary], ["ataques", "swords", "Ataques", attacksView], ["aldeias", "castle", "Aldeias", villagesView], ["comandos", "clock", "Agendados", commandsView]];
+// ---- Evolução
+const day = time => { const d = new Date(time); return `${two(d.getDate())}/${two(d.getMonth() + 1)}`; };
+const signed = v => `${v > 0 ? "+" : ""}${n(v)}`;
+const METRICS = { farm: ["Saque", "Recursos trazidos por dia"], points: ["Pontos", "Pontos ganhos por dia"], troops: ["Tropas", "Tropas por dia, em aprovisionamento"] };
+let metric = "farm", picked = -1;
+function svg(tag, attrs, ...children) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  e.append(...children);
+  return e;
+}
+/** O saque já é de cada dia. Pontos e tropas são totais: mostra-se a diferença para a véspera. */
+const daily = l => (metric === "farm" ? l.days.map(d => ({ date: d.date, value: d.farm })) : l.days.slice(1).map((d, i) => ({ date: d.date, value: d[metric] - l.days[i][metric] })));
+function chart(points) {
+  const W = 340, H = 168, base = 18, top = Math.max(1, ...points.map(p => p.value)), low = Math.min(0, ...points.map(p => p.value));
+  const step = W / points.length, y = v => 8 + (top - v) / (top - low) * (H - base - 8), wide = Math.min(24, step - 4);
+  const s = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": METRICS[metric][1], class: "chart" }, svg("line", { x1: 0, x2: W, y1: y(0), y2: y(0) }));
+  points.forEach((p, i) => {
+    const x = i * step + (step - wide) / 2, h = Math.abs(y(p.value) - y(0)), r = Math.min(4, h, wide / 2), up = p.value >= 0 ? -1 : 1, edge = y(0) + up * h;
+    if (h > 0) s.append(svg("path", { class: i === picked ? "bar on" : "bar", d: `M${x} ${y(0)}V${edge - up * r}Q${x} ${edge} ${x + r} ${edge}H${x + wide - r}Q${x + wide} ${edge} ${x + wide} ${edge - up * r}V${y(0)}Z` }));
+    if (i === 0 || i === points.length - 1 || i === picked) s.append(Object.assign(svg("text", { x: Math.min(W - 16, Math.max(16, i * step + step / 2)), y: H - 2, "text-anchor": "middle" }), { textContent: p.date.slice(0, 5) }));
+    const hit = svg("rect", { x: i * step, y: 0, width: step, height: H, class: "hit" });
+    hit.addEventListener("click", () => { picked = i; render(); });
+    s.append(hit);
+  });
+  return s;
+}
+function table(head, rows) {
+  return el("table", {}, el("thead", {}, el("tr", {}, ...head.map(h => el("th", {}, h)))), el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map((c, i) => el(i ? "td" : "th", {}, c))))));
+}
+function evolutionView(w, l) {
+  const points = daily(l), choose = el("div", { className: "segments" }, ...Object.entries(METRICS).map(([id, [name]]) => {
+    const b = el("button", { type: "button", onclick: () => { metric = id; picked = -1; render(); } }, name);
+    b.setAttribute("aria-pressed", String(id === metric));
+    return b;
+  }));
+  if (!points.length) return [choose, message("chart", "Ainda sem histórico", "A Estratega TW2 guarda um valor por dia. Amanhã já há o que mostrar.")];
+  if (picked >= points.length) picked = -1;
+  const p = points[picked < 0 ? points.length - 1 : picked], show = v => (metric === "farm" ? n(v) : signed(v));
+  const growth = l.growth.map(g => ({ name: g.name, values: g[metric] })).sort((a, b) => (b.values.at(-1) || 0) - (a.values.at(-1) || 0));
+  const open = document.querySelector("#numbers")?.open;
+  return [choose, el("section", {}, el("p", { className: "muted small" }, METRICS[metric][1]), el("p", { className: "figure" }, show(p.value), el("span", {}, picked < 0 ? `hoje, ${p.date.slice(0, 5)}` : p.date.slice(0, 5))), chart(points),
+    el("details", { id: "numbers", open: !!open }, el("summary", {}, "Ver os números"), table(["Dia", METRICS[metric][0]], points.slice().reverse().map(x => [x.date.slice(0, 5), show(x.value)])))),
+  heading("Por semana e aldeia"), el("section", { className: "scroll" }, table(["Aldeia", ...l.weeks.map((x, i) => (i === l.weeks.length - 1 ? "Esta" : x))], growth.map(g => [g.name, ...g.values.map(v => (v === null ? "—" : metric === "farm" ? short(v) : signed(v)))])))];
+}
+
+const TABS = [["resumo", "home", "Resumo", summary], ["ataques", "swords", "Ataques", attacksView], ["aldeias", "castle", "Aldeias", villagesView], ["comandos", "clock", "Agenda", commandsView], ["evolucao", "chart", "Evolução", evolutionView]];
 let tab = "resumo", chosen = 0, drawn = "";
 
 function render() {
   const worlds = state ? state.worlds : [], w = worlds[chosen] || worlds[0], l = w && w.live;
   let view;
   if (!key || problem === "codigo") view = [message("link", key ? "Este código já não serve" : "Falta o código", "No computador, abre o TW2 Companion, Definições, Ver no telemóvel, e lê o código QR outra vez.")];
-  else if (!state) view = problem ? [message("link", "Não chego ao computador", "Confirma que está ligado, com o TW2 Companion aberto, e que o telemóvel está no mesmo Wi-Fi.")] : [];
+  else if (!state) view = problem ? [message("link", "Não chego ao computador", "Confirma que está ligado, com o TW2 Companion aberto, e que o telemóvel está no mesmo Wi-Fi, ou com o Tailscale ligado.")] : [];
   else if (!w) view = [message("castle", "Nenhum mundo aberto", "O jogo está na página inicial, a carregar, ou a sessão caiu. Vê no computador.")];
   else view = [w.offline > 20 && card(row("link", "bad", [el("b", { className: "bad" }, "O jogo está sem ligação")], `Há ${left(w.offline * 1000)}. A aplicação tenta voltar sozinha.`)),
     ...(l ? TABS.find(t => t[0] === tab)[3](w, l) : [message("clock", "O jogo não está a responder", "Pode estar a carregar. Volto a tentar.")])].filter(Boolean);
@@ -134,10 +205,10 @@ function tick() {
   $("when").className = problem || !key ? "bad" : at ? "ok" : "";
   $("when").textContent = !key || problem === "codigo" ? "Sem acesso" : problem ? `Sem ligação${at ? ` desde ${clock(at)}` : ""}` : at ? "Em direto" : "A ligar…";
 }
-async function ask(path, method) {
+async function ask(path, method, body) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
   try {
-    const r = await fetch(path, { method, headers: { authorization: `Bearer ${key}` }, signal: stop.signal });
+    const r = await fetch(path, { method, body: body && JSON.stringify(body), headers: { authorization: `Bearer ${key}` }, signal: stop.signal });
     if (r.status === 401) { problem = "codigo"; state = null; return false; }
     if (!r.ok) throw new Error(String(r.status));
     state = await r.json(); at = Date.now(); problem = "";
@@ -152,8 +223,15 @@ async function loop() {
   clearTimeout(timer);
   timer = setTimeout(loop, EVERY);
 }
+async function turn(w, m, on) {
+  if (on && !confirm(`Ligar ${m.name}? A partir daí, joga por ti em ${w.world}.`)) return;
+  busy = true; render();
+  const ok = await ask("/api/ligar", "POST", { id: w.id, label: m.label, on });
+  busy = false; render();
+  if (!ok) alert("Não consegui confirmar. Vê no computador.");
+}
 async function stopAll() {
-  if (!confirm("Parar tudo o que a Estratega TW2 está a fazer? Para voltar a ligar, tens de ir ao computador.")) return;
+  if (!confirm("Parar tudo o que a Estratega TW2 está a fazer?")) return;
   busy = true; render();
   const ok = await ask("/api/parar", "POST");
   busy = false; render();

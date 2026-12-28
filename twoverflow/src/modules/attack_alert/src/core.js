@@ -26,6 +26,16 @@ define('two/attackAlert', [
     let localSettings;
     let audioContext;
     let knownIds = null;
+    let alarmTimer = null;
+    let alarmStart = 0;
+    let externalAlarm = 0;
+    let externalQuiet = false;
+
+    const ALARM_REPEAT = 4000;
+    const ALARM_LIMIT = 10 * 60 * 1000;
+    // the clicks right after the first sound can be of what the player was doing.
+    const ALARM_MINIMUM = 3000;
+    const EXTERNAL_LIMIT = 30000;
 
     const text = function (key) {
         return $filter('i18n')(key, $rootScope.loc.ale, 'attack_alert');
@@ -58,6 +68,36 @@ define('two/attackAlert', [
             gain.connect(audioContext.destination);
             oscillator.start(start);
             oscillator.stop(start + 0.25);
+        }
+    };
+
+    const stopAlarm = function () {
+        clearInterval(alarmTimer);
+        alarmTimer = null;
+    };
+
+    /**
+     * Repeats until the player shows up. The desktop app has its own alarm.
+     */
+    const startAlarm = function () {
+        if (!localSettings[SETTINGS.NOBLE_ALARM] || Date.now() - externalAlarm < EXTERNAL_LIMIT) {
+            return;
+        }
+
+        stopAlarm();
+        alarmStart = Date.now();
+        alarmTimer = setInterval(function () {
+            if (Date.now() - alarmStart > ALARM_LIMIT) {
+                return stopAlarm();
+            }
+
+            playSound(true);
+        }, ALARM_REPEAT);
+    };
+
+    const onPlayerActive = function () {
+        if (alarmTimer && Date.now() - alarmStart > ALARM_MINIMUM) {
+            stopAlarm();
         }
     };
 
@@ -97,8 +137,17 @@ define('two/attackAlert', [
             : relevant.length > 1 ? relevant.length + ' ' + text('alert_many') : text('alert_one');
         const body = first.target + ' ← ' + first.origin + ' (' + first.player + ')\n' + utils.formatDate(first.arrive);
 
-        playSound(nobles.length > 0);
-        showNotification(title, body);
+        const silent = !nobles.length && externalQuiet && Date.now() - externalAlarm < EXTERNAL_LIMIT;
+
+        if (!silent) {
+            playSound(nobles.length > 0);
+            showNotification(title, body);
+        }
+
+        if (nobles.length) {
+            startAlarm();
+        }
+
         utils.notif('error', title + ': ' + first.target);
         eventQueue.trigger(eventTypeProvider.ATTACK_ALERT_NEW, {
             title: title,
@@ -143,6 +192,9 @@ define('two/attackAlert', [
 
         eventQueue.register(eventTypeProvider.INCOMING_ATTACKS_UPDATE, onAttacksUpdate);
         incomingAttacks.init();
+
+        document.addEventListener('mousedown', onPlayerActive, true);
+        document.addEventListener('keydown', onPlayerActive, true);
     };
 
     attackAlert.start = function () {
@@ -156,6 +208,7 @@ define('two/attackAlert', [
 
     attackAlert.stop = function () {
         running = false;
+        stopAlarm();
         Lockr.set(STORAGE_KEYS.RUNNING, false);
         eventQueue.trigger(eventTypeProvider.ATTACK_ALERT_STOP);
     };
@@ -168,6 +221,19 @@ define('two/attackAlert', [
         playSound(true);
         showNotification(text('alert_test'), text('alert_test_body'));
     };
+
+    /**
+     * The desktop app is open and gives the alarm itself.
+     *
+     * @param {Boolean} quiet Only the nobles make noise.
+     */
+    attackAlert.useExternalAlarm = function (quiet) {
+        externalAlarm = Date.now();
+        externalQuiet = quiet;
+    };
+
+    attackAlert.isAlarmOn = () => alarmTimer !== null;
+    attackAlert.stopAlarm = stopAlarm;
 
     attackAlert.getAttacks = incomingAttacks.getAll;
 

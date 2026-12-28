@@ -17,6 +17,13 @@
         "strategies": "The Planner has strategies: one by one, hidden among fakes, only fakes and demolish a building.",
         "weeks": "The History shows each village by week: farm, points and troops.",
         "discord_choice": "In the app, choose the warnings that go to Discord. If the game freezes, it opens again by itself.",
-        "phone": "In the app, you can see on your phone what is happening in the game, at home. Turn it on in the settings."
+        "phone": "In the app, you can see on your phone what is happening in the game, at home. Turn it on in the settings.",
+        "defense_plan": "Alerts: which attacks look fake, until when each village can send help, and a button to schedule it.",
+        "noble_alarm": "Alerts: an alarm that repeats when a possible noble is coming.",
+        "target_notes": "Targets: follow the villages that you want, with a note, the last spying and a reminder.",
+        "templates": "Planner: save a strategy and use it again with another target.",
+        "balance": "History: troops lost and killed by week, and which battles were worth it.",
+        "goals": "Overview: a goal by village, with a warning if it gets late.",
+        "phone_more": "On the phone you can turn each part on and off, see charts and when each storage gets full."
     }
 }

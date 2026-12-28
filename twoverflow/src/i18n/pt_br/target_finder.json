@@ -21,6 +21,27 @@
         "search": "Procurar",
         "per_hour": "Rende / hora",
         "avoid_until": "evitada até",
-        "allow": "Voltar a atacar"
+        "allow": "Voltar a atacar",
+        "tab_notes": "Os meus alvos",
+        "notes_intro": "Aldeias que queres seguir: o que os teus espiões viram, uma nota e quando voltar a atacar.",
+        "add": "Juntar",
+        "working": "A tratar...",
+        "no_notes": "Junta um alvo pelas coordenadas, ou com Seguir na lista para conquistar.",
+        "keep": "Seguir",
+        "troops": "Tropas",
+        "never_seen": "nunca vistas pelos teus espiões",
+        "away": "fora:",
+        "wall": "Muralha",
+        "note": "Nota",
+        "again_now": "Está na hora de voltar a atacar",
+        "again_at": "Voltar a atacar às",
+        "again_in": "Lembrar em",
+        "again_never": "Não lembrar",
+        "update": "Atualizar",
+        "remove": "Tirar",
+        "error_target": "Não há nenhuma aldeia nessas coordenadas.",
+        "error_repeated": "Essa aldeia já está na lista.",
+        "error_limit": "A lista está cheia, com 100 aldeias.",
+        "error_scout": "O jogo não respondeu. Tenta outra vez."
     }
 }

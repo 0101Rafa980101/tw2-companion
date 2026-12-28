@@ -16,6 +16,8 @@
         "queue_waiting": "Construção à espera de recursos",
         "nobles": "nobre pronto em casa",
         "alerts_off": "Os avisos de ataque estão desligados",
-        "close": "Fechar"
+        "close": "Fechar",
+        "goal_late": "Meta atrasada",
+        "target_ready": "está na hora de voltar a atacar este alvo"
     }
 }

@@ -22,6 +22,25 @@
         "weeks_farm": "Saque do Farm por semana (estimativa)",
         "weeks_points": "Pontos ganhos por semana",
         "weeks_troops": "Mudança das tropas por semana, em aprovisionamento",
-        "weeks_hint": "As semanas começam à segunda. Só conta a partir desta versão e com o jogo aberto, por isso a primeira semana aparece incompleta."
+        "weeks_hint": "As semanas começam à segunda. Só conta a partir desta versão e com o jogo aberto, por isso a primeira semana aparece incompleta.",
+        "view_battles": "Batalhas",
+        "read_reports": "Ler relatórios novos",
+        "reading": "A ler...",
+        "read_error": "O jogo não respondeu. Tenta outra vez.",
+        "no_battles": "Ainda não há batalhas lidas.",
+        "battle_weeks": "Balanço por semana, tropas em aprovisionamento",
+        "fights": "Batalhas",
+        "wins": "Ganhas",
+        "killed": "Mortas",
+        "lost": "Perdidas",
+        "haul": "Saque",
+        "last_battles": "Últimas batalhas",
+        "against": "Batalha",
+        "worth": "Matou mais?",
+        "side_attacker": "Ataquei",
+        "side_defender": "Defendi de",
+        "yes": "Sim",
+        "no": "Não",
+        "battles_hint": "Só são lidas as batalhas com perdas, 15 de cada vez. O ponto de interrogação aparece quando ninguém voltou para contar o que matou. Na defesa, o saque é o que te levaram."
     }
 }

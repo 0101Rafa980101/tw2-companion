@@ -4,7 +4,10 @@ define('two/attackAlert/ui', [
     'two/attackAlert/settings',
     'two/attackAlert/settings/map',
     'two/attackAlert/defense',
+    'two/attackAlert/fakes',
+    'two/commandQueue',
     'two/ui',
+    'two/utils',
     'helper/time',
     'queues/EventQueue'
 ], function (
@@ -13,7 +16,10 @@ define('two/attackAlert/ui', [
     SETTINGS,
     SETTINGS_MAP,
     getDefense,
+    guessFakes,
+    commandQueue,
     interfaceOverflow,
+    utils,
     timeHelper,
     eventQueue
 ) {
@@ -22,20 +28,27 @@ define('two/attackAlert/ui', [
     };
 
     const updateAttacks = function ($scope) {
-        $scope.attacks = attackAlert.getAttacks().map(function (attack) {
+        const attacks = attackAlert.getAttacks();
+        const guesses = guessFakes(attacks);
+
+        $scope.alarm = attackAlert.isAlarmOn();
+        $scope.commanderOff = !commandQueue.isRunning() && commandQueue.getWaitingCommands().length > 0;
+        $scope.attacks = attacks.map(function (attack) {
             const open = $scope.openAttack === attack.id;
             const defense = open && getDefense(attack);
 
             if (defense) {
                 defense.villages.forEach(function (village) {
                     village.eta = formatTime(village.spare);
+                    village.leave = utils.formatDate(Date.now() + village.spare, 'HH:mm:ss');
                 });
             }
 
             return Object.assign({
                 eta: formatTime(attack.arrive - Date.now()),
                 open: open,
-                defense: defense
+                defense: defense,
+                guess: guesses[attack.id]
             }, attack);
         });
     };
@@ -68,6 +81,24 @@ define('two/attackAlert/ui', [
             refresh: 1000,
             extend: function ($scope) {
                 $scope.test = attackAlert.test;
+                $scope.stopAlarm = function () {
+                    attackAlert.stopAlarm();
+                    $scope.alarm = false;
+                };
+                $scope.startCommander = function () {
+                    commandQueue.start();
+                    updateAttacks($scope);
+                };
+                $scope.sendHelp = function (attack, village) {
+                    getDefense.schedule(attack, village).then(function () {
+                        $scope.helpError = false;
+                    }, function () {
+                        $scope.helpError = true;
+                    }).then(function () {
+                        updateAttacks($scope);
+                        $scope.refresh();
+                    });
+                };
                 $scope.toggleAttack = function (attack) {
                     $scope.openAttack = attack.open ? false : attack.id;
                     updateAttacks($scope);

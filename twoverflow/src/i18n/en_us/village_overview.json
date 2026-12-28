@@ -15,6 +15,20 @@
         "no_builder": "Outside the Builder",
         "villages_hint": "Dates with the real production and the farm of the last 24 hours, if the resources are not spent in troops.",
         "builder_stopped": "The Builder is stopped: the dates only count if you start it.",
-        "close": "Close"
+        "close": "Close",
+        "goals": "Goals",
+        "goal": "Building",
+        "goal_level": "Level",
+        "goal_day": "Until",
+        "goal_expected": "Forecast",
+        "goal_done": "Done",
+        "goal_ontime": "In time",
+        "goal_late": "Late",
+        "goal_unknown": "Not planned in the Builder",
+        "goal_remove": "Remove",
+        "goal_save": "Save goal",
+        "error_day": "Write a day that is still to come, like 31/12/2027.",
+        "error_level": "That building doesn't have that level.",
+        "goals_hint": "One goal by village. If it gets late, it shows in What to do now."
     }
 }

@@ -9,6 +9,12 @@ define('two/appBridge', [
     'two/builderQueue',
     'two/farmOverflow',
     'two/incomingAttacks',
+    'two/attackAlert',
+    'two/attackAlert/defense',
+    'two/attackAlert/fakes',
+    'two/battleReports',
+    'two/villageOverview',
+    'two/nextSteps',
     'two/commandQueue',
     'two/utils',
     'queues/EventQueue',
@@ -22,6 +28,12 @@ define('two/appBridge', [
     builderQueue,
     farmOverflow,
     incomingAttacks,
+    attackAlert,
+    getDefense,
+    guessFakes,
+    battleReports,
+    villageOverview,
+    nextSteps,
     commandQueue,
     utils,
     eventQueue,
@@ -34,9 +46,24 @@ define('two/appBridge', [
     // below this part of the storage a village can warn again.
     const STORAGE_FREE = 0.9;
     const FULL_KEY = 'app_full_villages';
+    const STEPS_KEY = 'app_known_steps';
+    // what is still loading would warn by mistake.
+    const STEPS_DELAY = 2 * 60 * 1000;
+    // steps of "What to do now" that are also a warning in the desktop app.
+    const STEP_EVENTS = {
+        storage_soon: 'soon',
+        queue_empty: 'idle',
+        goal_late: 'goal',
+        target_ready: 'target',
+        commander_off: 'commander',
+        nobles: 'nobles'
+    };
     const RESOURCES = ['wood', 'clay', 'iron'];
     // the phone shows the first ones and how many there are.
     const LIVE_LIMIT = 30;
+    const HELP_LIMIT = 10;
+    const LIVE_DAYS = 14;
+    const LIVE_WEEKS = 4;
 
     let initialized = false;
     let events = [];
@@ -105,15 +132,58 @@ define('two/appBridge', [
         }
     };
 
+    /**
+     * Each thing warns once, and again only after it was solved.
+     */
+    const checkSteps = function () {
+        const before = Lockr.get(STEPS_KEY, []);
+        const known = [];
+        const lines = {};
+
+        nextSteps.getAll().forEach(function (step) {
+            const type = STEP_EVENTS[step.key];
+            const id = step.key + ':' + (step.village || '');
+
+            if (!type) {
+                return;
+            }
+
+            known.push(id);
+
+            if (!before.includes(id)) {
+                (lines[step.key] = lines[step.key] || []).push([
+                    step.village,
+                    step.building ? $filter('i18n')(step.building, $rootScope.loc.ale, 'building_names') : ''
+                ].filter(Boolean).join(': '));
+            }
+        });
+
+        Lockr.set(STEPS_KEY, known);
+
+        for (const key in lines) {
+            addEvent({
+                type: STEP_EVENTS[key],
+                title: $filter('i18n')(key, $rootScope.loc.ale, 'next_steps').replace(/^./, (letter) => letter.toUpperCase()),
+                body: lines[key].filter(Boolean).join('\n')
+            });
+        }
+    };
+
     const appBridge = {};
 
     /**
      * The events are delivered only once.
      */
-    appBridge.poll = function () {
+    /**
+     * @param {Boolean} quiet Hours of silence chosen in the app.
+     */
+    appBridge.poll = function (quiet) {
         const news = events;
 
         events = [];
+        attackAlert.useExternalAlarm(quiet === true);
+
+        const attacks = incomingAttacks.getAll();
 
         return {
             world: getWorld(),
@@ -125,7 +195,10 @@ define('two/appBridge', [
             events: news,
             // seconds without connection. Kicked: the server closed it, maybe the game was opened in other place.
             offline: offlineSince ? Math.round((Date.now() - offlineSince) / 1000) : 0,
-            kicked: kicked
+            kicked: kicked,
+            attacks: attacks.length,
+            nobles: attacks.filter((attack) => attack.noble).length,
+            arrive: attacks.length ? Math.min(...attacks.map((attack) => attack.arrive)) : 0
         };
     };
 
@@ -149,6 +222,27 @@ define('two/appBridge', [
         }
 
         return wanted.filter(interfaceOverflow.start);
+    };
+
+    /**
+     * Turn one part on or off. Outside of the hours it waits for them.
+     */
+    appBridge.setModule = function (label, on) {
+        if (!interfaceOverflow.getModules().some((module) => module.label === label)) {
+            return false;
+        }
+
+        if (on) {
+            appBridge.resume([label]);
+        } else {
+            if (limits.isInitialized()) {
+                limits.forgetPaused(label);
+            }
+
+            interfaceOverflow.stop(label);
+        }
+
+        return true;
     };
 
     appBridge.backup = function () {
@@ -179,11 +273,20 @@ define('two/appBridge', [
 
         const resources = village.getResources();
         const computed = resources.getComputed();
+        const rates = resources.getProductionRates();
         const units = village.getUnitInfo().getUnits();
         const plan = builderQueue.getVillagePlan(village.getId());
 
         info.storage = resources.getMaxStorage();
         info.resources = RESOURCES.map((type) => Math.floor(computed[type].currentStock));
+        // until the first resource stops fitting, only with the production.
+        info.full = Math.min(...RESOURCES.map(function (type) {
+            const rate = rates[type] ? rates[type].current : 0;
+            const space = Math.max(0, info.storage - computed[type].currentStock);
+
+            return rate > 0 ? Math.round(space / rate * 60 * 60 * 1000) : Infinity;
+        }));
+        info.full = info.full === Infinity ? false : info.full;
         info.food = Math.floor(computed.food.currentStock);
         info.troops = 0;
 
@@ -208,13 +311,51 @@ define('two/appBridge', [
         const attacks = incomingAttacks.getAll();
         const commands = commandQueue.getWaitingCommands().slice().sort((a, b) => a.sendTime - b.sendTime);
         const now = Date.now();
+        const guesses = guessFakes(attacks);
+        const paused = limits.isInitialized() ? limits.getStatus().paused.map((item) => item.label) : [];
+        const weeks = history.getWeeks(LIVE_WEEKS);
+        const goals = {};
         const gameNow = timeHelper.gameTime();
 
+        villageOverview.getVillages().forEach(function (village) {
+            goals[village.id] = village.goal && {
+                name: gameText(village.goal.building, 'building_names'),
+                level: village.goal.level,
+                state: village.goal.state,
+                time: village.goal.date - now
+            };
+        });
+
         return {
+            modules: interfaceOverflow.getModules().map((module) => ({
+                label: module.label,
+                name: module.name,
+                on: module.on,
+                paused: paused.includes(module.label)
+            })),
+            days: history.getDays().slice(-LIVE_DAYS).map((day) => ({
+                date: day.date,
+                points: day.points,
+                troops: day.troops,
+                farm: day.farm
+            })),
+            weeks: weeks.weeks.map((week) => utils.formatDate(week, 'dd/MM')),
+            growth: weeks.villages.map((village) => ({
+                name: village.name,
+                points: village.points,
+                troops: village.troops,
+                farm: village.farm
+            })),
             farm: farmOverflow.getHaulStats(24).total,
             attacksTotal: attacks.length,
-            attacks: attacks.slice(0, LIVE_LIMIT).map((attack) => ({
+            attacks: attacks.slice(0, LIVE_LIMIT).map((attack, i) => ({
                 noble: attack.noble,
+                guess: guesses[attack.id].kind,
+                help: i < HELP_LIMIT ? getDefense.getHelpers(attack).slice(0, 3).map((village) => ({
+                    name: village.name,
+                    food: village.food,
+                    time: village.spare
+                })) : [],
                 unit: attack.unit ? gameText(attack.unit, 'unit_names') : '',
                 player: attack.player,
                 origin: attack.origin,
@@ -231,9 +372,14 @@ define('two/appBridge', [
                 arrive: command.arriveTime - gameNow
             })),
             villages: Object.values(modelDataService.getSelectedCharacter().getVillages())
-                .map(getLiveVillage)
+                .map((village) => Object.assign(getLiveVillage(village), {goal: goals[village.getId()] || false}))
                 .sort((a, b) => a.name < b.name ? -1 : 1)
         };
+    };
+
+    const getLateGoals = function () {
+        return villageOverview.getVillages().filter((village) => village.goal && village.goal.state === 'late')
+            .map((village) => village.name + ': ' + gameText(village.goal.building, 'building_names') + ' ' + village.goal.level);
     };
 
     /**
@@ -251,7 +397,54 @@ define('two/appBridge', [
             pointsChange: today && before ? today.points - before.points : false,
             troopsChange: today && before ? today.troops - before.troops : false,
             farm: haul.total,
-            built: builderQueue.getLogs().filter((log) => log.time > since).length
+            built: builderQueue.getLogs().filter((log) => log.time > since).length,
+            late: getLateGoals()
+        };
+    };
+
+    /**
+     * The last whole week, from Monday to Sunday. False while there is nothing about it.
+     */
+    appBridge.getWeekly = function () {
+        const monday = new Date(Date.now());
+
+        monday.setHours(12, 0, 0, 0);
+        monday.setDate(monday.getDate() - (monday.getDay() + 6) % 7);
+
+        const current = monday.getTime();
+
+        monday.setDate(monday.getDate() - 7);
+
+        const last = monday.getTime();
+        const result = history.getWeeks(LIVE_WEEKS);
+        const index = result.weeks.indexOf(last);
+
+        if (index === -1) {
+            return false;
+        }
+
+        const total = (key, i) => result.villages.reduce((sum, village) => sum + (village[key][i] || 0), 0);
+        const own = Object.values(modelDataService.getSelectedCharacter().getVillages()).map((village) => village.getX() + '|' + village.getY());
+        const battles = battleReports.getBalance(own).weeks.find((week) => week.week === last);
+        const best = result.villages.slice().sort((a, b) => (b.points[index] || 0) - (a.points[index] || 0))[0];
+
+        monday.setDate(monday.getDate() + 6);
+
+        return {
+            id: utils.formatDate(current, 'yyyy-MM-dd'),
+            from: utils.formatDate(last, 'dd/MM'),
+            to: utils.formatDate(monday.getTime(), 'dd/MM'),
+            farm: total('farm', index),
+            farmBefore: index ? total('farm', index - 1) : false,
+            points: total('points', index),
+            pointsBefore: index ? total('points', index - 1) : false,
+            troops: total('troops', index),
+            best: best && best.points[index] > 0 ? best.name : '',
+            bestPoints: best ? best.points[index] || 0 : 0,
+            battles: battles ? battles.battles : 0,
+            killed: battles ? battles.killed : 0,
+            lost: battles ? battles.lost : 0,
+            late: getLateGoals()
         };
     };
 
@@ -287,6 +480,10 @@ define('two/appBridge', [
         });
 
         setInterval(checkStorage, STORAGE_CHECK);
+        setTimeout(function () {
+            checkSteps();
+            setInterval(checkSteps, STORAGE_CHECK);
+        }, STEPS_DELAY);
 
         window.estrategaTW2 = {
             poll: appBridge.poll,
@@ -294,6 +491,8 @@ define('two/appBridge', [
             resume: appBridge.resume,
             backup: appBridge.backup,
             getSummary: appBridge.getSummary,
+            getWeekly: appBridge.getWeekly,
+            setModule: appBridge.setModule,
             getLive: appBridge.getLive
         };
     };

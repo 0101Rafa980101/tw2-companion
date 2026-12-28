@@ -15,10 +15,12 @@ type Post = (url: string, init: { method: string; headers: Record<string, string
 /** Os nomes de outros jogadores vêm no texto: nunca podem mencionar ninguém nem criar links formatados. */
 const plain = (s: string) => s.replace(/([\\*_~`|>[\]()#@<])/g, "\\$1");
 
-export async function sendDiscord(post: Post, url: string, title: string, body: string): Promise<boolean> {
-  const content = `**${plain(title).slice(0, 300)}**\n${plain(body).slice(0, 1500)}`;
+export async function sendDiscord(post: Post, url: string, title: string, body: string, look: { color?: number; mention?: boolean } = {}): Promise<boolean> {
+  // O título vai também fora da caixa: é o que aparece no aviso do telemóvel.
+  const content = `${look.mention ? "@everyone " : ""}**${plain(title).slice(0, 300)}**`;
+  const embeds = body ? [{ description: plain(body).slice(0, 1500), color: look.color ?? 0xe8bd62 }] : [];
   try {
-    const r = await post(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "TW2 Companion", content, allowed_mentions: { parse: [] } }) });
+    const r = await post(url, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: "TW2 Companion", content, embeds, allowed_mentions: { parse: look.mention ? ["everyone"] : [] } }) });
     return r.ok;
   } catch {
     return false;

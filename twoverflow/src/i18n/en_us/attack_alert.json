@@ -20,6 +20,17 @@
         "wall": "wall",
         "no_help": "No village has troops that arrive in time.",
         "leave_in": "has to leave in",
-        "defense_hint": "Only counts your troops, without faith, officers or the paladin. Simulated against attacks of axes, light cavalry and mounted archers."
+        "defense_hint": "Only counts your troops, without faith, officers or the paladin. Simulated against attacks of axes, light cavalry and mounted archers.",
+        "stop_alarm": "I saw it, stop the alarm",
+        "noble_alarm": "Alarm that repeats for possible nobles, until you click",
+        "guess_fake": "Looks fake",
+        "guess_real": "Looks real",
+        "guess_unknown": "Can't tell",
+        "reason_noble": "Travels at the speed of a noble.",
+        "reason_many_targets": "The same village attacks 3 or more of yours, and it only has one army.",
+        "reason_two_targets": "The same village sends slow attacks to two of yours.",
+        "reason_before_noble": "Arrives right before a noble: it can be clearing the way.",
+        "leave_until": "leave until",
+        "schedule_help": "Schedule support"
     }
 }

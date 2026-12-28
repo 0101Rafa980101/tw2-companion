@@ -20,6 +20,17 @@
         "wall": "muralha",
         "no_help": "Nenhuma aldeia tem tropas que cheguem a tempo.",
         "leave_in": "tem de sair em",
-        "defense_hint": "Conta só com as tuas tropas, sem fé, oficiais nem paladino. Simulado contra ataques de vikings, cavalaria leve e arqueiros montados."
+        "defense_hint": "Conta só com as tuas tropas, sem fé, oficiais nem paladino. Simulado contra ataques de vikings, cavalaria leve e arqueiros montados.",
+        "stop_alarm": "Já vi, parar o alarme",
+        "noble_alarm": "Alarme que se repete nos possíveis nobres, até clicares",
+        "guess_fake": "Parece fake",
+        "guess_real": "Parece a sério",
+        "guess_unknown": "Não dá para saber",
+        "reason_noble": "Viaja à velocidade de um nobre.",
+        "reason_many_targets": "A mesma aldeia ataca 3 ou mais das tuas, e só tem um exército.",
+        "reason_two_targets": "A mesma aldeia manda ataques lentos a duas das tuas.",
+        "reason_before_noble": "Chega mesmo antes de um nobre: pode estar a limpar o caminho.",
+        "leave_until": "sai até às",
+        "schedule_help": "Agendar apoio"
     }
 }

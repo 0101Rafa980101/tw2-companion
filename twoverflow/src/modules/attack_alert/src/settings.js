@@ -3,7 +3,8 @@ define('two/attackAlert/settings', [], function () {
         SOUND: 'sound',
         VOLUME: 'volume',
         NOTIFICATION: 'notification',
-        NOBLES_ONLY: 'nobles_only'
+        NOBLES_ONLY: 'nobles_only',
+        NOBLE_ALARM: 'noble_alarm'
     };
 });
 
@@ -32,6 +33,11 @@ define('two/attackAlert/settings/map', [
         },
         [SETTINGS.NOBLES_ONLY]: {
             default: false,
+            updates: [],
+            inputType: 'checkbox'
+        },
+        [SETTINGS.NOBLE_ALARM]: {
+            default: true,
             updates: [],
             inputType: 'checkbox'
         }

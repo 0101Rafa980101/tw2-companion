@@ -8,17 +8,17 @@ import { createPhone, isPrivate, localAddresses } from "../electron/phone";
 
 type Reply = { status: number; body: string; headers: http.IncomingHttpHeaders };
 let dir = "", port = 0, stored: string | null = null, phone: ReturnType<typeof createPhone>;
-const state = vi.fn(() => Promise.resolve({ worlds: [] })), stop = vi.fn(() => Promise.resolve());
+const state = vi.fn(() => Promise.resolve({ worlds: [] })), stop = vi.fn(() => Promise.resolve()), turn = vi.fn((r: unknown) => Promise.resolve(!!r));
 const freePort = () => new Promise<number>(done => { const s = http.createServer().listen(0, "127.0.0.1", () => { const p = (s.address() as { port: number }).port; s.close(() => done(p)); }); });
-const make = (o = {}) => createPhone({ dist: dir, host: "127.0.0.1", port, load: () => stored, save: t => { stored = t; return true; }, state, stop, ...o });
-const ask = (url: string, o: { method?: string; key?: string | null; host?: string } = {}) => new Promise<Reply>((done, fail) => {
+const make = (o = {}) => createPhone({ dist: dir, host: "127.0.0.1", port, load: () => stored, save: t => { stored = t; return true; }, state, stop, turn, ...o });
+const ask = (url: string, o: { method?: string; key?: string | null; host?: string; body?: string } = {}) => new Promise<Reply>((done, fail) => {
   const key = o.key === undefined ? stored : o.key;
   const req = http.request({ host: "127.0.0.1", port, path: url, method: o.method ?? "GET", headers: { host: o.host ?? `192.168.1.5:${port}`, ...(key ? { authorization: `Bearer ${key}` } : {}) } }, r => { let body = ""; r.on("data", d => { body += String(d); }); r.on("end", () => done({ status: r.statusCode!, body, headers: r.headers })); });
-  req.on("error", fail); req.end();
+  req.on("error", fail); req.end(o.body);
 });
 beforeEach(async () => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), "tw2-ph-")); fs.mkdirSync(path.join(dir, "phone")); fs.writeFileSync(path.join(dir, "phone/index.html"), "pagina"); fs.writeFileSync(path.join(dir, "segredo.txt"), "segredo");
-  stored = null; port = await freePort(); state.mockClear(); stop.mockClear(); phone = make();
+  stored = null; port = await freePort(); state.mockClear(); stop.mockClear(); turn.mockClear(); phone = make();
 });
 afterEach(() => phone.off());
 
@@ -39,6 +39,12 @@ describe("Página do telemóvel", () => {
   it("parar tudo só com um pedido próprio", async () => {
     await phone.renew(); expect((await ask("/api/parar")).status).toBe(404); expect(stop).not.toHaveBeenCalled();
     expect((await ask("/api/parar", { method: "POST" })).status).toBe(200); expect(stop).toHaveBeenCalledTimes(1);
+  });
+  it("ligar uma parte: só com o código, e só pedidos pequenos e bem feitos", async () => {
+    await phone.renew(); const post = (body: string, o = {}) => ask("/api/ligar", { method: "POST", body, ...o });
+    expect((await post('{"id":1}')).status).toBe(200); expect(turn).toHaveBeenLastCalledWith({ id: 1 });
+    expect((await post("{")).status).toBe(400); expect((await post(`"${"x".repeat(9000)}"`)).status).toBe(400); expect(turn).toHaveBeenLastCalledWith(null);
+    turn.mockClear(); expect((await post('{"id":1}', { key: "y".repeat(32) })).status).toBe(401); expect((await ask("/api/ligar")).status).toBe(404); expect(turn).not.toHaveBeenCalled();
   });
   it("não dá outros ficheiros nem aceita nomes de sites", async () => {
     await phone.renew();
@@ -61,11 +67,11 @@ describe("Dados para o telemóvel", () => {
   const live = { farm: 5.4, attacksTotal: 1, attacks: [{ noble: 1, player: "<b>x\u0000", time: "x" }], commandsRunning: true, commands: "x", villages: [{ name: "A", ready: true, resources: [1, "x"], jobs: [{ name: "Muralha", level: 2, time: 9 }], lixo: 1 }] };
   it("limpa o que vem do jogo", () => {
     for (const raw of [null, "x", "{}", 1]) expect(readLive(raw)).toBeNull();
-    expect(readLive(JSON.stringify(live))).toEqual({ farm: 5, attacksTotal: 1, commandsTotal: 0, commandsRunning: true, commands: [], attacks: [{ noble: false, unit: "", player: "<b>x", origin: "", target: "", time: 0 }], villages: [{ name: "A", x: 0, y: 0, points: 0, ready: true, storage: 0, food: 0, troops: 0, next: "", resources: [1, 0, 0], jobs: [{ name: "Muralha", level: 2, time: 9 }] }] });
+    expect(readLive(JSON.stringify(live))).toEqual({ modules: [], days: [], weeks: [], growth: [], farm: 5, attacksTotal: 1, commandsTotal: 0, commandsRunning: true, commands: [], attacks: [{ guess: "", help: [], noble: false, unit: "", player: "<b>x", origin: "", target: "", time: 0 }], villages: [{ name: "A", x: 0, y: 0, points: 0, ready: true, storage: 0, food: 0, troops: 0, next: "", full: null, goal: null, resources: [1, 0, 0], jobs: [{ name: "Muralha", level: 2, time: 9 }] }] });
   });
   it("pergunta ao jogo uma vez para vários telemóveis, e não espera por um separador bloqueado", async () => {
     let clock = 0, asked = 0; const none = () => undefined;
-    const b = createBridge({ dir, now: () => new Date(clock), options: () => ({ resume: false, summary: false, summaryHour: 22 }), onStatus: none, onEvent: none, onConnection: none, onSummary: none, onWorld: none, onResumed: none });
+    const b = createBridge({ dir, now: () => new Date(clock), options: () => ({ resume: false, summary: false, summaryHour: 22 }), onStatus: none, onEvent: none, onConnection: none, onSummary: none, onWorld: none, onResumed: none, onWeekly: none });
     const page = (id: number, reply: () => Promise<unknown>) => ({ id, isDestroyed: () => false, executeJavaScript: (code: string) => { if (code.includes("getLive")) { asked++; return reply(); } return Promise.resolve(code.includes("poll") ? JSON.stringify({ world: { id: `pt${id}` }, running: [{ label: "Farmer", name: "Farm" }] }) : null); } });
     b.track(page(1, () => Promise.resolve(JSON.stringify(live))), "a"); b.track(page(2, () => new Promise(none)), "b"); await b.poll();
     const [r] = await Promise.all([b.live(), b.live(), b.live()]); expect(asked).toBe(2);

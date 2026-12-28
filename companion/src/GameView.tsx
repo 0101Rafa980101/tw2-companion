@@ -72,6 +72,7 @@ export const GameView = memo(function GameView({ id, origin, active, muted, zoom
 
   return <div className={`game ${active ? "" : "hidden"}`}>
     {loading && <div className="loadbar"/>}
+    {!ready && !error && <div className="splash" role="status"><img src="./icon.png" alt="" width={104} height={104}/><b>TW2 Companion</b><span>A abrir o jogo…</span></div>}
     <webview ref={ref} src={src} partition="persist:tw2"/>
     {error && <div className="game-error"><b>Não foi possível abrir o jogo</b><span>{error}</span>
       <button className="primary" onClick={() => { setError(""); void ref.current?.loadURL(GAME_URL).catch(() => undefined); }}><RotateCw size={15}/> Tentar de novo</button></div>}

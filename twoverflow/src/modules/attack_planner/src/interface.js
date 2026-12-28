@@ -9,6 +9,7 @@ define('two/attackPlanner/ui', [
     'two/battleReports',
     'two/battleAnalysis',
     'two/planCode',
+    'two/planTemplates',
     'two/commandQueue',
     'two/utils',
     'conf/unitTypes',
@@ -24,6 +25,7 @@ define('two/attackPlanner/ui', [
     battleReports,
     battleAnalysis,
     planCode,
+    planTemplates,
     commandQueue,
     utils,
     UNIT_TYPES,
@@ -60,6 +62,7 @@ define('two/attackPlanner/ui', [
                 [UNIT_TYPES.LIGHT_CAVALRY]: 0
             },
             code: '',
+            template: '',
             strategy: 'together',
             gap: 500,
             fake: {
@@ -390,6 +393,32 @@ define('two/attackPlanner/ui', [
             }), function (coords) {
                 form.fake.targets = coords.join(' ');
             });
+        };
+
+        $scope.templates = planTemplates.getAll();
+
+        const changeTemplates = function (change) {
+            $scope.message = false;
+
+            try {
+                change();
+            } catch (error) {
+                $scope.message = typeof error === 'string' ? error : 'error_template_name';
+            }
+
+            $scope.templates = planTemplates.getAll();
+        };
+
+        $scope.saveTemplate = () => changeTemplates(() => planTemplates.save(form.template, form));
+        $scope.removeTemplate = (name) => changeTemplates(() => planTemplates.remove(name));
+        $scope.useTemplate = function (name) {
+            planTemplates.apply(name, form);
+            form.template = name;
+            form.rows = [];
+            form.train = [];
+            form.notes = false;
+            $scope.message = false;
+            update($scope);
         };
 
         const getWorldId = () => modelDataService.getSelectedCharacter().getWorldId();

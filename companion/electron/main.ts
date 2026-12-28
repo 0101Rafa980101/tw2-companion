@@ -12,7 +12,9 @@ import type { Options } from "./bridge";
 import { sendDiscord, validWebhook } from "./discord";
 import { createGuard, TICK } from "./guard";
 import { createPhone, HOST } from "./phone";
-import { DISCORD, readDiscord, wantsEvent } from "./warnings";
+import { createNotices } from "./notices";
+import { channels, isQuiet, readWarnings, WARNINGS } from "./warnings";
+import type { NoticeKind } from "./warnings";
 
 const GAME_PARTITION = "persist:tw2";
 const DEV_URL = app.isPackaged ? undefined : process.env.VITE_DEV_SERVER_URL;
@@ -23,8 +25,8 @@ let closeToTray = true;
 const APP_ID = "app.tw2companion";
 /** Definições > Estratega TW2 no jogo. */
 let estratega = true;
-let warnings = DISCORD;
-let options: Options = { resume: true, summary: true, summaryHour: 22 };
+let warnings = WARNINGS;
+let options: Options = { resume: true, summary: true, summaryHour: 22, weekly: true };
 
 function isAllowedGameUrl(rawUrl: string): boolean {
   try {
@@ -77,26 +79,54 @@ function saveWebhook(raw: unknown): boolean {
   fs.writeFileSync(webhookFile(), safeStorage.encryptString(url));
   return true;
 }
-const discord = async (title: string, body: string) => {
+const discord = async (title: string, body: string, look?: { color?: number; mention?: boolean }) => {
   const url = readWebhook();
-  return url ? sendDiscord((u, init) => net.fetch(u, init), url, title, body) : false;
+  return url ? sendDiscord((u, init) => net.fetch(u, init), url, title, body, look) : false;
 };
+
+const notices = createNotices({
+  file: path.join(app.getPath("userData"), "avisos.json"),
+  onChange: n => { win?.webContents.send("notices", n); showBadge(n.unread); }
+});
+const COLORS: Partial<Record<NoticeKind, number>> = { attack: 0xe0862f, session: 0xd9483b, stopped: 0xd9483b, commander: 0xd9483b, full: 0xeeb04e, summary: 0x9cc267, weekly: 0x9cc267 };
+
+/** Todos os avisos passam por aqui: ficam na central, e depois seguem para onde escolheste. */
+function warn(kind: NoticeKind, world: string, title: string, body: string, noble = false) {
+  notices.add({ kind, noble, world, title, body });
+  const to = channels(warnings, { kind, noble }, new Date().getHours());
+  const full = world ? `${world}: ${title}` : title;
+  if (to.pc) notify(full, body);
+  if (to.discord) void discord(noble ? `NOBRE A CAMINHO em ${world}` : full, noble ? `${title}\n${body}` : body, { color: noble ? 0xd9483b : COLORS[kind], mention: noble && warnings.discord.mention });
+}
+
+/** O ponto vermelho no ícone da barra de tarefas. */
+function showBadge(unread: number) {
+  if (!win || win.isDestroyed() || process.platform !== "win32") return;
+  if (!unread) { win.setOverlayIcon(null, ""); return; }
+  const size = 32, pixels = Buffer.alloc(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const cover = Math.min(1, Math.max(0, 13 - Math.hypot(x - 15.5, y - 15.5)));
+    // Azul, verde, vermelho e transparência, já multiplicados.
+    pixels.set([0x3b, 0x48, 0xe0, 255].map(v => Math.round(v * cover)), (y * size + x) * 4);
+  }
+  win.setOverlayIcon(nativeImage.createFromBitmap(pixels, { width: size, height: size }), `${unread} avisos por ler`);
+}
 
 const bridge = createBridge({
   dir: app.getPath("userData"),
-  options: () => options,
-  onStatus: () => updateTray(),
+  options: () => ({ ...options, quiet: isQuiet(warnings.quiet, new Date().getHours()) }),
+  onStatus: () => { updateTray(); win?.webContents.send("status", bridge.summary()); },
   onEvent: (world, e) => {
-    const title = e.type === "stopped" ? `${e.title} parou` : e.title;
-    // O aviso do Windows para os ataques já é dado pela própria Estratega TW2.
-    if (e.type === "attack") { if (win && !win.isFocused()) win.flashFrame(true); }
-    else if (e.type === "stopped") notify(`${world}: ${title}`, e.body);
-    if (wantsEvent(warnings, e)) void discord(`${world}: ${title}`, e.body);
+    const noble = e.type === "attack" && e.noble;
+    if (e.type === "attack" && win && !win.isFocused()) win.flashFrame(true);
+    if (noble && warnings.nobleAlarm) win?.webContents.send("alarm", { world, title: e.title, body: e.body });
+    warn(e.type, world, e.type === "stopped" ? `${e.title} parou` : e.title, e.body, noble);
   },
   onConnection: (id, offline, kicked) => guard.connection(id, offline, kicked),
-  onSummary: (world, body) => { notify(`Resumo do dia em ${world}`, body); if (warnings.summary) void discord(`Resumo do dia em ${world}`, body); },
+  onSummary: (world, body) => warn("summary", world, "Resumo do dia", body),
+  onWeekly: (world, dates, body) => warn("weekly", world, `Semana de ${dates}`, body),
   onWorld: (id, name) => { worldNames.set(id, name); win?.webContents.send("world", { id, name }); },
-  onResumed: (world, names) => notify(`${world}: voltei a ligar o que estava ligado`, `${names.length} ${names.length === 1 ? "parte" : "partes"} da Estratega TW2. Para parar tudo: botão direito no ícone junto ao relógio.`)
+  onResumed: (world, names) => warn("info", world, "Voltei a ligar o que estava ligado", `${names.length} ${names.length === 1 ? "parte" : "partes"} da Estratega TW2. Para parar tudo: botão direito no ícone junto ao relógio.`)
 });
 
 const phoneFile = () => path.join(app.getPath("userData"), "telemovel.bin");
@@ -111,8 +141,8 @@ const phone = createPhone({
       return true;
     } catch { return false; }
   },
-  state: async () => ({ version: app.getVersion(), worlds: await bridge.live() }),
-  stop: () => bridge.stopAll()
+  state: async () => ({ version: app.getVersion(), worlds: await bridge.live(), notices: notices.get().list.slice(0, 20) }),
+  stop: () => bridge.stopAll(), turn: request => bridge.turn(request)
 });
 
 const loadEstratega = createLoader({
@@ -127,14 +157,10 @@ const loadEstratega = createLoader({
 /** O nome fica guardado: quando o separador bloqueia, a ligação à Estratega já se perdeu. */
 const worldNames = new Map<number, string>();
 const nameOf = (id: number) => worldNames.get(id) ?? "Tribal Wars 2";
-function warnSession(title: string, body: string) {
-  notify(title, body);
-  if (warnings.session) void discord(title, body);
-}
 const guard = createGuard({
   online: () => net.isOnline(),
-  onRecover: (id, why) => notify(`${nameOf(id)}: voltei a abrir o jogo`, why === "offline" ? "Estava sem ligação há mais de 3 minutos." : "O separador tinha bloqueado."),
-  onTrouble: (id, trouble) => warnSession(`${nameOf(id)}: precisa de ti`, trouble === "kicked"
+  onRecover: (id, why) => warn("info", nameOf(id), "Voltei a abrir o jogo", why === "offline" ? "Estava sem ligação há mais de 3 minutos." : "O separador tinha bloqueado."),
+  onTrouble: (id, trouble) => warn("session", nameOf(id), "Precisa de ti", trouble === "kicked"
     ? "O servidor fechou a ligação. Pode estar aberto noutro sítio, por isso não recarreguei. Quando quiseres voltar, recarrega o separador."
     : "O jogo já parou várias vezes na última hora e deixei de tentar. Abre a aplicação e recarrega o separador.")
 });
@@ -182,19 +208,21 @@ function createWindow() {
     icon,
     width: state.width, height: state.height, minWidth: 1000, minHeight: 640,
     title: "TW2 Companion",
-    backgroundColor: "#0b0b0b",
+    backgroundColor: "#14100b",
     autoHideMenuBar: true,
     // A barra de título é desenhada pela aplicação; os botões da janela continuam a ser os do Windows.
     titleBarStyle: "hidden",
-    titleBarOverlay: { color: "#0b0b0b", symbolColor: "#d6d6d6", height: 39 },
+    titleBarOverlay: { color: "#1b140d", symbolColor: "#e6d8bd", height: 43 },
     show: false,
-    webPreferences: shellPreferences(true)
+    // O alarme de nobres tem de tocar sem ninguém ter carregado na janela.
+    webPreferences: { ...shellPreferences(true), autoplayPolicy: "no-user-gesture-required" }
   });
   win.setAppDetails({ appId: APP_ID, appIconPath: icon, appIconIndex: 0, relaunchCommand: `"${process.execPath}"`, relaunchDisplayName: "TW2 Companion" });
 
   win.once("ready-to-show", () => {
     if (state.maximized) win?.maximize();
     win?.show();
+    showBadge(notices.get().unread);
   });
   win.on("close", event => {
     if (!win) return;
@@ -290,8 +318,8 @@ function fetchOnline(): Promise<void> {
     scriptVersion: pickScript(bundledScript, scriptDir()).version, updatesDir: updatesDir(), scriptDir: scriptDir()
   }).then(found => {
     onlineOk = true;
-    if (found.app && found.app !== update?.version) notify(`TW2 Companion ${found.app} pronto a instalar`, "Usa o botão no topo da aplicação.");
-    if (found.estratega) notify(`Estratega TW2 ${found.estratega} pronta`, "Entra em vigor quando recarregares o separador do jogo.");
+    if (found.app && found.app !== update?.version) warn("update", "", `TW2 Companion ${found.app} pronto a instalar`, "Usa o botão no topo da aplicação.");
+    if (found.estratega) warn("update", "", `Estratega TW2 ${found.estratega} pronta`, "Entra em vigor quando recarregares o separador do jogo.");
   }).catch((error: unknown) => { onlineOk = false; console.error("Atualizações:", error); }).finally(() => { fetching = null; win?.webContents.send("update-progress", null); });
   return fetching;
 }
@@ -368,12 +396,17 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.on("app:estratega", (event, value: unknown) => { if (win && event.sender === win.webContents) estratega = value === true; });
     ipcMain.on("app:options", (event, value: unknown) => {
       if (!win || event.sender !== win.webContents || !value || typeof value !== "object") return;
-      const v = value as Partial<Options> & { autostart?: unknown; discord?: unknown };
-      warnings = readDiscord(v.discord);
-      options = { resume: v.resume === true, summary: v.summary === true, summaryHour: Number.isInteger(v.summaryHour) ? Math.min(23, Math.max(0, v.summaryHour!)) : 22 };
+      const v = value as Partial<Options> & { autostart?: unknown };
+      warnings = readWarnings(v);
+      options = { weekly: warnings.pc.weekly || warnings.discord.weekly, resume: v.resume === true, summary: v.summary === true, summaryHour: Number.isInteger(v.summaryHour) ? Math.min(23, Math.max(0, v.summaryHour!)) : 22 };
       // Em desenvolvimento isto punha o Electron vazio a arrancar com o Windows.
       if (app.isPackaged && app.getLoginItemSettings().openAtLogin !== (v.autostart === true)) app.setLoginItemSettings({ openAtLogin: v.autostart === true });
     });
+    ipcMain.handle("notices:get", event => (isOurs(event) ? notices.get() : null));
+    ipcMain.on("notices:read", event => { if (isOurs(event)) notices.read(); });
+    ipcMain.on("notices:clear", event => { if (isOurs(event)) notices.clear(); });
+    ipcMain.handle("status:get", event => (isOurs(event) ? bridge.summary() : []));
+    ipcMain.handle("status:stop", async event => { if (isOurs(event)) await bridge.stopAll(); });
     ipcMain.handle("discord:status", event => isOurs(event) && readWebhook() !== null);
     ipcMain.handle("discord:set", (event, value: unknown) => isOurs(event) && saveWebhook(value));
     ipcMain.handle("discord:test", event => (isOurs(event) ? discord("Teste do TW2 Companion", "Os avisos de ataque chegam aqui.") : false));
@@ -392,7 +425,7 @@ if (!app.requestSingleInstanceLock()) {
     /** Caiu na página inicial sem ser por escolha: com a janela à frente, vês e decides tu. */
     ipcMain.handle("app:unattended", (event, id: unknown) => isOurs(event) && typeof id === "number" && (guard.recovering(id) || !win!.isFocused()));
     ipcMain.on("app:session-lost", (event, id: unknown) => {
-      if (isOurs(event) && typeof id === "number") warnSession(`${nameOf(id)}: a sessão caiu`, "Abre a aplicação e entra outra vez no jogo. Até lá, nada está a trabalhar.");
+      if (isOurs(event) && typeof id === "number") warn("session", nameOf(id), "A sessão caiu", "Abre a aplicação e entra outra vez no jogo. Até lá, nada está a trabalhar.");
     });
     setInterval(() => void bridge.poll(), 5000);
     setInterval(guard.tick, TICK);

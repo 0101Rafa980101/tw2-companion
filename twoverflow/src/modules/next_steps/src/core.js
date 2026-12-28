@@ -1,6 +1,7 @@
 define('two/nextSteps', [
     'two/incomingAttacks',
     'two/villageOverview',
+    'two/targetNotes',
     'two/attackPlanner',
     'two/attackAlert',
     'two/commandQueue',
@@ -9,6 +10,7 @@ define('two/nextSteps', [
 ], function (
     incomingAttacks,
     villageOverview,
+    targetNotes,
     attackPlanner,
     attackAlert,
     commandQueue,
@@ -121,6 +123,10 @@ define('two/nextSteps', [
                 });
             }
 
+            if (info.goal && info.goal.state === 'late') {
+                add(LEVELS.SOON, 'goal_late', 'Overview', {village: info.name, building: info.goal.building});
+            }
+
             if (!info.jobs.length && !info.complete) {
                 if (builderQueue.isRunning() && info.missing && info.missing.length) {
                     add(LEVELS.INFO, 'queue_waiting', 'Overview', {village: info.name, building: info.next});
@@ -132,6 +138,10 @@ define('two/nextSteps', [
 
         attackPlanner.getNobleVillages().forEach(function (village) {
             add(LEVELS.INFO, 'nobles', 'Planner', {village: village.name, amount: village.nobles});
+        });
+
+        targetNotes.getReady().forEach(function (target) {
+            add(LEVELS.INFO, 'target_ready', 'Targets', {village: target.name + ' (' + target.x + '|' + target.y + ')'});
         });
 
         if (!attackAlert.isRunning()) {

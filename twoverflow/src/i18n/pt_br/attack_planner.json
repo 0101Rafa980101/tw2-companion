@@ -179,6 +179,12 @@
         "error_catapults": "Nenhuma aldeia tem essas catapultas e vikings a tempo dessa chegada.",
         "error_barbarian": "O alvo é uma aldeia bárbara. Escolhe a aldeia de um jogador.",
         "error_no_found": "Não encontrei mais aldeias.",
-        "error_all_late": "Essas tropas já não chegam a tempo. Escolhe uma chegada mais tarde."
+        "error_all_late": "Essas tropas já não chegam a tempo. Escolhe uma chegada mais tarde.",
+        "template": "Modelo de ataque",
+        "template_save": "Guardar modelo",
+        "template_hint": "Guarda a estratégia, as unidades e os fakes, sem o alvo nem a hora",
+        "template_remove": "Apagar este modelo",
+        "error_template_name": "Escreve um nome para o modelo.",
+        "error_template_limit": "Já tens 20 modelos. Apaga um primeiro."
     }
 }

@@ -16,6 +16,8 @@
         "queue_waiting": "Construction waiting for resources",
         "nobles": "noble ready at home",
         "alerts_off": "The attack alerts are off",
-        "close": "Close"
+        "close": "Close",
+        "goal_late": "Goal is late",
+        "target_ready": "time to attack this target again"
     }
 }

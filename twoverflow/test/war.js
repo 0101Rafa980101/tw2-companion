@@ -113,7 +113,7 @@ async function main () {
 
     // ---- defense suggested
     const dv = {1: village(1, 500, 500, {spear: 500}, {wall: 5}), 2: village(2, 502, 500, {spear: 3000, axe: 900}), 3: village(3, 560, 500, {sword: 9000})};
-    const D = load(['battle.js', 'modules/attack_alert/src/defense.js'], {}, {modelDataService: model(dv)}).out['two/attackAlert/defense']({targetId: 1, arrive: Date.now() + 3600000});
+    const D = load(['battle.js', 'modules/attack_alert/src/defense.js'], {'two/attackPlanner': {withoutWaiting: (id, u) => u, getNow: () => Date.now(), schedule: (r) => Promise.resolve(r)}}, {modelDataService: model(dv)}).out['two/attackAlert/defense']({targetId: 1, arrive: Date.now() + 3600000});
     ok('defense: only who arrives in time and only defensive units', D.villages.length === 1 && D.villages[0].id === 2 && !D.villages[0].units.axe && Math.abs(D.villages[0].spare - (3600000 - 5000 - 28 * 60000)) < 1000);
     ok('defense: together holds more', D.together > D.resistance && D.resistance > 0, D.resistance + ' -> ' + D.together);
 
