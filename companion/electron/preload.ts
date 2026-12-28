@@ -1,7 +1,7 @@
 import { contextBridge, ipcRenderer } from "electron";
 import type { IpcRendererEvent } from "electron";
 import type { Notices } from "./notices";
-import type { PhoneStatus } from "./phone";
+import type { PhoneStatus } from "./remote";
 
 /** Subscreve um canal e devolve a função que cancela. */
 function on<T>(channel: string, callback: (value: T) => void) {
@@ -19,6 +19,7 @@ contextBridge.exposeInMainWorld("tw2", {
   discordTest: () => ipcRenderer.invoke("discord:test") as Promise<boolean>,
   phoneStatus: () => ipcRenderer.invoke("phone:status") as Promise<PhoneStatus | null>,
   phoneRenew: () => ipcRenderer.invoke("phone:renew") as Promise<PhoneStatus | null>,
+  phoneSend: () => ipcRenderer.invoke("phone:send") as Promise<boolean>,
   phoneOff: () => ipcRenderer.invoke("phone:off") as Promise<PhoneStatus | null>,
   notices: () => ipcRenderer.invoke("notices:get") as Promise<Notices | null>,
   readNotices: () => ipcRenderer.send("notices:read"),

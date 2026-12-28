@@ -11,7 +11,7 @@ import { createBridge } from "./bridge";
 import type { Options } from "./bridge";
 import { sendDiscord, validWebhook } from "./discord";
 import { createGuard, TICK } from "./guard";
-import { createPhone, HOST } from "./phone";
+import { createRemote, SITE } from "./remote";
 import { createNotices } from "./notices";
 import { channels, isQuiet, readWarnings, WARNINGS } from "./warnings";
 import type { NoticeKind } from "./warnings";
@@ -79,7 +79,7 @@ function saveWebhook(raw: unknown): boolean {
   fs.writeFileSync(webhookFile(), safeStorage.encryptString(url));
   return true;
 }
-const discord = async (title: string, body: string, look?: { color?: number; mention?: boolean }) => {
+const discord = async (title: string, body: string, look?: { color?: number; mention?: boolean; link?: string }) => {
   const url = readWebhook();
   return url ? sendDiscord((u, init) => net.fetch(u, init), url, title, body, look) : false;
 };
@@ -129,9 +129,13 @@ const bridge = createBridge({
   onResumed: (world, names) => warn("info", world, "Voltei a ligar o que estava ligado", `${names.length} ${names.length === 1 ? "parte" : "partes"} da Estratega TW2. Para parar tudo: botão direito no ícone junto ao relógio.`)
 });
 
-const phoneFile = () => path.join(app.getPath("userData"), "telemovel.bin");
-const phone = createPhone({
-  dist: path.join(__dirname, "../dist"), host: HOST,
+const phoneFile = () => path.join(app.getPath("userData"), "remoto.bin");
+const phone = createRemote({
+  post: async body => {
+    const r = await net.fetch(`${SITE}/api/caixa`, { method: "POST", headers: { "content-type": "application/json" }, body, signal: AbortSignal.timeout(12_000) });
+    if (!r.ok) throw new Error(String(r.status));
+    return r.json() as Promise<unknown>;
+  },
   load: () => { try { const t = safeStorage.decryptString(fs.readFileSync(phoneFile())); return /^[\w-]{20,100}$/.test(t) ? t : null; } catch { return null; } },
   save: token => {
     try {
@@ -412,8 +416,14 @@ if (!app.requestSingleInstanceLock()) {
     ipcMain.handle("discord:test", event => (isOurs(event) ? discord("Teste do TW2 Companion", "Os avisos de ataque chegam aqui.") : false));
     ipcMain.handle("phone:status", event => (isOurs(event) ? phone.status() : null));
     ipcMain.handle("phone:renew", event => (isOurs(event) ? phone.renew() : null));
+    ipcMain.handle("phone:send", event => {
+      const link = isOurs(event) ? phone.status().link : null;
+      return link ? discord("Abre o TW2 Companion no telemóvel", "Toca no link. Quem o tiver vê as tuas aldeias e pode ligar e parar partes da Estratega TW2.", { link }) : false;
+    });
     ipcMain.handle("phone:off", event => (isOurs(event) ? phone.off() : null));
-    void phone.start();
+    // Até à 0.12.1 a página era servida por este computador, com outro código.
+    fs.rmSync(path.join(app.getPath("userData"), "telemovel.bin"), { force: true });
+    phone.start();
     ipcMain.on("app:copies", event => {
       if (!isOurs(event)) return;
       const dir = path.join(app.getPath("userData"), "copias");

@@ -94,6 +94,7 @@ describe("Discord", () => {
     const body = read(0);
     expect(body.allowed_mentions).toEqual({ parse: [] }); expect(body.embeds[0].description).toContain("\\@everyone \\[x\\]"); expect(body.content).toBe("**Ataque**");
     await sendDiscord(post, url, "Nobre", "x", { mention: true }); expect(read(1)).toMatchObject({ content: "@everyone **Nobre**", allowed_mentions: { parse: ["everyone"] } });
+    await sendDiscord(post, url, "Abre", "x", { link: "http://100.70.0.1:48722/#a_b-c__d" }); expect(read(2).content).toBe("**Abre**\n<http://100.70.0.1:48722/#a_b-c__d>");
     expect(await sendDiscord(() => Promise.reject(new Error("rede")), url, "a", "b")).toBe(false);
   });
 });

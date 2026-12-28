@@ -6,7 +6,7 @@ Aplicação para Windows que abre o Tribal Wars 2 em janela inteira, com a Estra
 - **Vários mundos em separadores**, que reabrem na vez seguinte e entram logo no mundo.
 - **Ícone junto ao relógio**, para continuar ligada com a janela fechada.
 - **Central de avisos**: tudo o que aconteceu fica guardado, e cada aviso pode ir para o Windows, para o Discord ou para nenhum. Há horas de silêncio e um alarme para possíveis nobres.
-- **Página para o telemóvel**: ataques, aldeias, gráficos e ligar ou desligar cada parte, em casa ou por Tailscale.
+- **Página para o telemóvel**: ataques, aldeias, gráficos e ligar ou desligar cada parte, em casa ou na rua. Vive em `web/`, no Vercel; a app Android (`android/`) mostra a mesma página.
 - **Definições**: avisos, Estratega TW2, telemóvel, arranque com o Windows, cópias e atualizações.
 
 Os painéis de planeamento que existiam até à 0.8 saíram, porque a Estratega TW2 faz o mesmo dentro do jogo. O que lá estava continua guardado e segue nas cópias.
@@ -22,6 +22,11 @@ De 5 em 5 segundos a aplicação pergunta a cada mundo o que está ligado (`wind
 Versão modificada do [TW2Overflow](https://gitlab.com/relaxeaza/twoverflow), de Relaxeaza, com a licença AGPL-3.0 (`public/estratega/LICENCE.txt`). Quem recebe a aplicação pode pedir o código-fonte.
 
 As [regras do jogo, §5](https://support.innogames.com/kb/TribalWars2/pt_PT/1542) proíbem bots, com possível bloqueio permanente.
+
+## Telemóvel
+O computador e o telemóvel trocam mensagens por uma caixa de correio (`web/api/caixa.js`), cifradas com AES-256-GCM (`electron/remote.ts`). A chave está só no código QR, depois do `#`, e nunca chega ao servidor. Sem ninguém a ver, o computador pergunta de 12 em 12 segundos; com alguém a ver, manda dados de 2,5 em 2,5. A última mensagem fica guardada até 7 dias. Só dá para ver, ligar, desligar e parar partes da Estratega TW2.
+- Publicar a página: `npx vercel deploy --prod` em `web/`.
+- Criar o APK: `android/build.sh`, sem o Android Studio.
 
 ## Atualizações
 Ao abrir e de hora a hora, a aplicação lê `<updateUrl>/versions.json` (endereço em `package.json`; vazio desliga). Só aceita ficheiros assinados com a nossa chave e com o SHA-512 certo.

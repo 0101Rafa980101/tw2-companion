@@ -2,6 +2,7 @@
 import type { DetailedHTMLProps, HTMLAttributes } from "react";
 
 declare global {
+  type PhoneStatus = { on: boolean; link: string | null; error: string | null };
   const __APP_VERSION__: string;
   interface GameWebview extends HTMLElement {
     loadURL(url: string): Promise<void>;
@@ -41,6 +42,7 @@ declare global {
       phoneStatus: () => Promise<PhoneStatus | null>;
       /** Liga, ou troca o código se já estava ligado. */
       phoneRenew: () => Promise<PhoneStatus | null>;
+      phoneSend: () => Promise<boolean>;
       phoneOff: () => Promise<PhoneStatus | null>;
       openCopies: () => void;
       previous: () => Promise<{ app: string | null; estratega: string | null; script: string } | null>;
@@ -66,4 +68,3 @@ declare module "react" {
   }
 }
 
-type PhoneStatus = { on: boolean; links: string[]; error: string | null };

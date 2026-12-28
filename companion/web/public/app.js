@@ -1,6 +1,10 @@
 "use strict";
-// O código vem depois do # e fica lá: assim a página guardada no ecrã inicial também o leva, e nunca segue no endereço pedido ao computador.
-const key = location.hash.slice(1), $ = id => document.getElementById(id), EVERY = 5000;
+// O código vem depois do #: nunca é enviado ao site. É a chave com que o computador e este telemóvel cifram tudo o que trocam.
+const HOME = "tw2-codigo", valid = v => /^[\w-]{40,60}$/.test(v || "");
+if (valid(location.hash.slice(1))) localStorage.setItem(HOME, location.hash.slice(1));
+const key = localStorage.getItem(HOME), $ = id => document.getElementById(id), EVERY = 3000, OLD = 25000;
+const APK = "/TW2-Companion.apk";
+const inApp = /TW2App/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
 let at = 0, state = null, problem = "", busy = false;
 
 const n = v => v.toLocaleString("pt-PT");
@@ -175,16 +179,23 @@ function evolutionView(w, l) {
 }
 
 const TABS = [["resumo", "home", "Resumo", summary], ["ataques", "swords", "Ataques", attacksView], ["aldeias", "castle", "Aldeias", villagesView], ["comandos", "clock", "Agenda", commandsView], ["evolucao", "chart", "Evolução", evolutionView]];
+/** No navegador do Android: descarregar a app e, depois de instalada, abri-la já com o código. */
+function install() {
+  return el("section", { className: "install" }, el("b", {}, "Instala a app"), el("p", { className: "muted small" }, "1. Descarrega e abre o ficheiro. Se o Android perguntar, permite instalar. 2. Volta aqui e carrega em Abrir na app."),
+    el("div", {}, el("a", { href: APK, download: "TW2-Companion.apk" }, "Descarregar"), el("a", { href: `intent://abrir?c=${key}#Intent;scheme=tw2companion;package=app.tw2companion;end` }, "Abrir na app")),
+    el("button", { type: "button", className: "quiet", onclick: () => { localStorage.setItem("tw2-sem-app", "1"); render(); } }, "Prefiro usar no navegador"));
+}
 let tab = "resumo", chosen = 0, drawn = "";
 
 function render() {
   const worlds = state ? state.worlds : [], w = worlds[chosen] || worlds[0], l = w && w.live;
   let view;
-  if (!key || problem === "codigo") view = [message("link", key ? "Este código já não serve" : "Falta o código", "No computador, abre o TW2 Companion, Definições, Ver no telemóvel, e lê o código QR outra vez.")];
-  else if (!state) view = problem ? [message("link", "Não chego ao computador", "Confirma que está ligado, com o TW2 Companion aberto, e que o telemóvel está no mesmo Wi-Fi, ou com o Tailscale ligado.")] : [];
+  if (!key || problem === "codigo") view = [message("link", key ? "Este código já não serve" : "Falta o código", "No computador, abre o TW2 Companion, carrega no telemóvel no topo e lê o código outra vez.")];
+  else if (!state) view = problem && problem !== "espera" ? [message("link", "Não chego ao computador", "Confirma que está ligado e com o TW2 Companion aberto, e que o telemóvel tem internet.")] : [];
   else if (!w) view = [message("castle", "Nenhum mundo aberto", "O jogo está na página inicial, a carregar, ou a sessão caiu. Vê no computador.")];
   else view = [w.offline > 20 && card(row("link", "bad", [el("b", { className: "bad" }, "O jogo está sem ligação")], `Há ${left(w.offline * 1000)}. A aplicação tenta voltar sozinha.`)),
     ...(l ? TABS.find(t => t[0] === tab)[3](w, l) : [message("clock", "O jogo não está a responder", "Pode estar a carregar. Volto a tentar.")])].filter(Boolean);
+  if (android && !inApp && key && problem !== "codigo" && !localStorage.getItem("tw2-sem-app")) view.unshift(install());
   $("main").replaceChildren(...view);
   // Só anima ao mudar de separador, e não de cada vez que chegam dados.
   if (drawn !== `${tab}${chosen}`) { drawn = `${tab}${chosen}`; $("main").classList.remove("enter"); void $("main").offsetWidth; $("main").classList.add("enter"); scrollTo(0, 0); }
@@ -202,42 +213,84 @@ function tick() {
   const now = Date.now();
   for (const e of document.querySelectorAll("[data-end]")) e.textContent = left(e.dataset.end - now);
   document.body.classList.toggle("old", !!problem && !!state);
-  $("when").className = problem || !key ? "bad" : at ? "ok" : "";
-  $("when").textContent = !key || problem === "codigo" ? "Sem acesso" : problem ? `Sem ligação${at ? ` desde ${clock(at)}` : ""}` : at ? "Em direto" : "A ligar…";
+  $("when").className = problem === "espera" ? "" : problem || !key ? "bad" : at ? "ok" : "";
+  $("when").textContent = !key || problem === "codigo" ? "Sem acesso" : problem === "espera" ? "A ligar ao PC…" : problem ? `Sem ligação${at ? ` desde ${clock(at)}` : ""}` : at ? "Em direto" : "A ligar…";
 }
-async function ask(path, method, body) {
+
+// ---- Mensagens cifradas
+const bytes = t => new TextEncoder().encode(t);
+const secrets = key && (async () => {
+  const base = await crypto.subtle.importKey("raw", bytes(key), "HKDF", false, ["deriveBits", "deriveKey"]);
+  const by = info => ({ name: "HKDF", hash: "SHA-256", salt: new Uint8Array(), info: bytes(info) });
+  const room = new Uint8Array(await crypto.subtle.deriveBits(by("sala"), base, 128));
+  return { room: [...room].map(b => b.toString(16).padStart(2, "0")).join(""), aes: await crypto.subtle.deriveKey(by("cifra"), base, { name: "AES-GCM", length: 256 }, false, ["encrypt", "decrypt"]) };
+})();
+async function seal(message) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: bytes("tel") }, (await secrets).aes, bytes(JSON.stringify(message))));
+  return btoa(String.fromCharCode(...iv, ...sealed));
+}
+async function unseal(text) {
+  const all = Uint8Array.from(atob(text), c => c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: all.slice(0, 12), additionalData: bytes("pc") }, (await secrets).aes, all.slice(12))));
+}
+
+let last = 0, opened = Date.now(), results = [];
+/** Uma ida à caixa de correio: deixa a ordem, se houver, e traz o que o computador lá pôs. */
+async function visit(order) {
   const stop = new AbortController(), timer = setTimeout(() => stop.abort(), 12000);
   try {
-    const r = await fetch(path, { method, body: body && JSON.stringify(body), headers: { authorization: `Bearer ${key}` }, signal: stop.signal });
-    if (r.status === 401) { problem = "codigo"; state = null; return false; }
+    const r = await fetch("/api/caixa", { method: "POST", signal: stop.signal, headers: { "content-type": "application/json" }, body: JSON.stringify({ sala: (await secrets).room, de: "tel", texto: order && await seal(order) }) });
     if (!r.ok) throw new Error(String(r.status));
-    state = await r.json(); at = Date.now(); problem = "";
-    return true;
-  } catch { problem ||= "rede"; if (problem === "codigo") problem = "rede"; return false; } finally { clearTimeout(timer); }
+    const { outro } = await r.json();
+    if (outro?.texto) {
+      const m = await unseal(outro.texto);
+      // A caixa pode devolver por instantes uma mensagem mais antiga.
+      if (m.n >= last) {
+        last = m.n;
+        if (m.fim) { state = null; problem = "codigo"; return; }
+        state = m.estado; results = m.feito; at = Date.now() - outro.idade;
+      }
+    }
+    // O computador só manda dados seguidos quando sabe que alguém está a ver.
+    problem = at && Date.now() - at < OLD ? "" : Date.now() - opened < OLD ? "espera" : "pc";
+  } catch { problem = "rede"; } finally { clearTimeout(timer); }
+}
+/** Repete a ordem até o computador responder. Ele só cumpre cada uma uma vez. */
+async function send(tipo, pedido) {
+  const order = { id: crypto.randomUUID(), ref: last, tipo, pedido }, end = Date.now() + 30000;
+  while (Date.now() < end) {
+    await visit(order);
+    const answer = results.find(x => x.id === order.id);
+    if (answer) return answer.ok;
+    if (problem === "codigo") return false;
+    await new Promise(r => setTimeout(r, 1200));
+  }
+  return false;
 }
 let timer;
 async function loop() {
   clearTimeout(timer);
   if (!key || document.hidden) return;
-  if (!busy) { await ask("/api/estado", "GET"); if (!busy) render(); }
+  if (!busy) { await visit(); if (!busy) render(); }
   clearTimeout(timer);
   timer = setTimeout(loop, EVERY);
 }
 async function turn(w, m, on) {
   if (on && !confirm(`Ligar ${m.name}? A partir daí, joga por ti em ${w.world}.`)) return;
   busy = true; render();
-  const ok = await ask("/api/ligar", "POST", { id: w.id, label: m.label, on });
+  const ok = await send("ligar", { id: w.id, label: m.label, on });
   busy = false; render();
   if (!ok) alert("Não consegui confirmar. Vê no computador.");
 }
 async function stopAll() {
   if (!confirm("Parar tudo o que a Estratega TW2 está a fazer?")) return;
   busy = true; render();
-  const ok = await ask("/api/parar", "POST");
+  const ok = await send("parar");
   busy = false; render();
   if (!ok) alert("Não consegui confirmar que parou. Vê no computador.");
 }
-document.addEventListener("visibilitychange", loop);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) opened = Date.now(); void loop(); });
 addEventListener("hashchange", () => location.reload());
 setInterval(tick, 1000);
 render();

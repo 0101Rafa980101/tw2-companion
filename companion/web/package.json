@@ -1,0 +1,7 @@
+{
+  "name": "tw2-companion-web",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "dependencies": { "@vercel/functions": "^3.10.0" }
+}

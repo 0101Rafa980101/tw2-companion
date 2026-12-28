@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Bell, Crown, Download, MonitorCog, Smartphone, Upload } from "lucide-react";
-import qrcode from "qrcode-generator";
+import { Bell, Crown, Download, MonitorCog, Upload } from "lucide-react";
 import { parseBackup } from "./lib/store";
 import type { Alert, DiscordPrefs, Prefs, Root } from "./lib/store";
 import { DeleteButton, Row, Section, Toggle } from "./ui";
@@ -20,7 +19,7 @@ const WARNINGS: [Alert, string, string][] = [
   ["weekly", "Relatório da semana", "À segunda, comparado com a semana anterior"]
 ];
 type Props = { root: Root; setRoot: (fn: (r: Root) => Root) => void; toast: Toast; onTestAlarm: () => void };
-const TABS = [["alerts", Bell, "Avisos"], ["estratega", Crown, "Estratega"], ["phone", Smartphone, "Telemóvel"], ["app", MonitorCog, "Aplicação"]] as const;
+const TABS = [["alerts", Bell, "Avisos"], ["estratega", Crown, "Estratega"], ["app", MonitorCog, "Aplicação"]] as const;
 
 function DiscordSection({ toast, value, onChange }: { toast: Toast; value: DiscordPrefs; onChange: (change: Partial<DiscordPrefs>) => void }) {
   const [on, setOn] = useState(false);
@@ -41,44 +40,6 @@ function DiscordSection({ toast, value, onChange }: { toast: Toast; value: Disco
       <Row title="Mencionar todos quando há nobres" sub="Faz o telemóvel tocar mesmo com o canal silenciado"><Toggle on={value.mention} label="Mencionar todos quando há nobres" onChange={mention => onChange({ mention })}/></Row>
     </>}
     <p className="caption">Usa um canal só teu: as mensagens dizem que aldeias estão a ser atacadas. O endereço fica cifrado neste computador e não entra nas cópias.</p>
-  </Section>;
-}
-
-function Qr({ text }: { text: string }) {
-  const qr = qrcode(0, "M");
-  qr.addData(text);
-  qr.make();
-  const n = qr.getModuleCount();
-  let d = "";
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) if (qr.isDark(y, x)) d += `M${x} ${y}h1v1h-1z`;
-  // A margem branca faz parte do código: sem ela, algumas câmaras não o leem.
-  return <svg className="qr" role="img" aria-label="Código QR para o telemóvel" viewBox={`-4 -4 ${n + 8} ${n + 8}`} shapeRendering="crispEdges"><rect x="-4" y="-4" width={n + 8} height={n + 8} fill="#fff"/><path d={d} fill="#000"/></svg>;
-}
-
-function PhoneSection({ toast }: { toast: Toast }) {
-  const [phone, setPhone] = useState<{ on: boolean; links: string[]; error: string | null } | null>(null);
-  const [show, setShow] = useState(false);
-  const [index, setIndex] = useState(0);
-  useEffect(() => { void window.tw2?.phoneStatus().then(setPhone); }, []);
-  if (!phone) return null;
-  const link = phone.links[index] ?? phone.links[0];
-  const turn = async (on: boolean) => { const next = await (on ? window.tw2!.phoneRenew() : window.tw2!.phoneOff()); setPhone(next); setShow(on && !!next?.links.length); setIndex(0); };
-  const away = (l: string) => /^http:\/\/100\./.test(l);
-  const address = (l: string) => l.replace(/^http:\/\/|\/#.*$/g, "");
-  return <Section title="Ver no telemóvel">
-    <Row title="Página para o telemóvel" sub="Ataques, aldeias, gráficos, e ligar ou desligar cada parte"><Toggle on={phone.on} label="Página para o telemóvel" onChange={on => void turn(on)}/></Row>
-    {phone.error && <Row dot="red" title="Não ficou ligada" sub={phone.error}/>}
-    {phone.on && !phone.error && !link && <Row dot="amber" title="Este computador não está em nenhuma rede" sub="Liga-o ao Wi-Fi ou ao cabo e volta a abrir as definições"/>}
-    {link && <Row title="Código para o telemóvel" sub="Quem o tiver entra na página. Um código novo deixa de fora os telemóveis antigos">
-      <button className="small" onClick={() => setShow(v => !v)}>{show ? "Esconder" : "Mostrar"}</button>
-      <button className="small" onClick={() => { if (confirm("Trocar o código? Os telemóveis que já entraram têm de ler o novo.")) void turn(true).then(() => toast("Código trocado")); }}>Trocar</button></Row>}
-    {link && show && <div className="qr-box"><Qr text={link}/><div>
-      <b>Aponta a câmara do telemóvel</b><small>{away(link) ? "Este código é o do Tailscale: funciona em qualquer lado, com o Tailscale ligado no telemóvel." : "O telemóvel tem de estar no mesmo Wi-Fi."} Depois de abrir, guarda a página no ecrã inicial.</small>
-      {phone.links.length > 1 ? <label><small>Endereço:</small><select aria-label="Endereço deste computador" value={index} onChange={e => setIndex(Number(e.target.value))}>{phone.links.map((l, i) => <option key={l} value={i}>{address(l)}{away(l) ? " (fora de casa)" : ""}</option>)}</select></label> : <small>{address(link)}</small>}
-    </div></div>}
-    <p className="caption">Usa só no Wi-Fi de casa ou pelo Tailscale, nunca num Wi-Fi público. Se o Windows perguntar, permite em redes privadas. O computador tem de estar ligado e com esta aplicação aberta.</p>
-    {phone.on && <><h3 className="label">Fora de casa</h3>{phone.links.some(away) ? <Row dot="green" title="Tailscale pronto" sub="Mostra o código e escolhe o endereço que diz «fora de casa»"/>
-      : <ol className="steps"><li>Instala o Tailscale (tailscale.com, grátis) neste computador e no telemóvel.</li><li>Entra com a mesma conta nos dois.</li><li>Volta aqui: aparece mais um endereço, que diz «fora de casa».</li></ol>}</>}
   </Section>;
 }
 
@@ -136,7 +97,6 @@ export function SettingsPanel({ root, setRoot, toast, onTestAlarm }: Props) {
       <Row title="Cópias das definições" sub="Uma por dia, das últimas duas semanas. Repõem-se em Guardar definições, no jogo"><button className="small" onClick={() => window.tw2?.openCopies()}>Abrir pasta</button></Row>
       <p className="caption">Na primeira vez está tudo desligado: és tu que ligas cada parte. Jogam por ti, e as regras do jogo proíbem isso, com risco de bloqueio da conta. Não uses a extensão do browser ao mesmo tempo no mesmo mundo.</p>
     </Section>}
-    {tab === "phone" && <PhoneSection toast={toast}/>}
     {tab === "app" && <>
     <Section title="Aplicação">
       <Row title="Abrir com o Windows" sub="Abre logo no mundo onde estavas"><Toggle on={prefs.autostart} label="Abrir com o Windows" onChange={autostart => setPrefs({ autostart })}/></Row>

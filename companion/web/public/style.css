@@ -40,3 +40,4 @@ progress::-webkit-progress-bar{background:#14100b}progress::-webkit-progress-val
 :focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .old main{opacity:.5}
 .enter{animation:enter .22s ease-out}@keyframes enter{from{opacity:0;transform:translateY(6px)}}@media(prefers-reduced-motion:reduce){.enter{animation:none}}
+.install{border-color:#7a5a21}.install b{font-size:18px}.install p{margin:6px 0 12px;line-height:1.5}.install div{display:flex;gap:10px}.install a{flex:1;padding:13px 6px;border-radius:12px;background:#d9a743;color:#2a1c06;font-weight:600;text-align:center;text-decoration:none}.install a+a{background:var(--raise);color:var(--gold)}

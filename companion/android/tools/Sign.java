@@ -1,0 +1,27 @@
+import com.android.apksig.ApkSigner;
+import com.android.apksig.ApkVerifier;
+import java.io.File;
+import java.io.FileInputStream;
+import java.nio.file.Files;
+import java.security.KeyStore;
+import java.security.MessageDigest;
+import java.security.PrivateKey;
+import java.security.cert.X509Certificate;
+import java.util.List;
+
+/** Assina e confirma o APK: Sign entrada.apk saida.apk chave.p12 ficheiro-da-palavra-passe */
+public class Sign {
+    public static void main(String[] a) throws Exception {
+        char[] pass = Files.readString(new File(a[3]).toPath()).trim().toCharArray();
+        KeyStore ks = KeyStore.getInstance("PKCS12");
+        try (FileInputStream in = new FileInputStream(a[2])) { ks.load(in, pass); }
+        X509Certificate cert = (X509Certificate) ks.getCertificate("app");
+        ApkSigner.SignerConfig signer = new ApkSigner.SignerConfig.Builder("app", (PrivateKey) ks.getKey("app", pass), List.of(cert)).build();
+        new ApkSigner.Builder(List.of(signer)).setInputApk(new File(a[0])).setOutputApk(new File(a[1])).setV1SigningEnabled(false).setV2SigningEnabled(true).setV3SigningEnabled(true).build().sign();
+        ApkVerifier.Result r = new ApkVerifier.Builder(new File(a[1])).setMinCheckedPlatformVersion(26).build().verify();
+        if (!r.isVerified()) throw new IllegalStateException("Assinatura inválida: " + r.getAllErrors());
+        StringBuilder hex = new StringBuilder();
+        for (byte b : MessageDigest.getInstance("SHA-256").digest(cert.getEncoded())) hex.append(hex.length() > 0 ? ":" : "").append(String.format("%02X", b));
+        System.out.println(hex);
+    }
+}
