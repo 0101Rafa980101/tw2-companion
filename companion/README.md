@@ -29,7 +29,7 @@ O computador e o telemóvel trocam mensagens por uma caixa de correio (`web/api/
 - Criar o APK: `android/build.sh`, sem o Android Studio.
 
 ## Atualizações
-Ao abrir e de 10 em 10 minutos, a aplicação lê `<updateUrl>/versions.json` (endereço em `package.json`; vazio desliga). Só aceita ficheiros assinados com a nossa chave e com o SHA-512 certo.
+Ao abrir e de 30 em 30 segundos, a aplicação lê `<updateUrl>/versions.json` (endereço em `package.json`; vazio desliga). Só aceita ficheiros assinados com a nossa chave e com o SHA-512 certo.
 - **Estratega TW2**: entra em vigor ao recarregar o jogo, sem instalar nada.
 - **Aplicação**: descarrega em segundo plano; instala com o botão no topo ou na abertura seguinte e volta ao mundo onde estavas.
 - **Voltar atrás**: em **Definições**, para a versão anterior. A que correu mal não volta a ser instalada.

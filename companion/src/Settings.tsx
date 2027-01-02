@@ -117,7 +117,7 @@ export function SettingsPanel({ root, setRoot, toast, onTestAlarm }: Props) {
         } catch { toast("Esse ficheiro não é uma cópia do TW2 Companion"); }
       }}/>
     </div><p className="caption">Inclui as listas e notas dos painéis antigos, que continuam guardadas. As definições do jogo têm cópia própria, em cima.</p></Section>
-    <Section title="Atualizações"><Row title={`Versão ${__APP_VERSION__}`} sub="Procura de 10 em 10 minutos e descarrega sozinha. Quando estiver pronta, aparece um botão no topo">
+    <Section title="Atualizações"><Row title={`Versão ${__APP_VERSION__}`} sub="Procura de 30 em 30 segundos e descarrega sozinha. Quando estiver pronta, aparece um botão no topo">
       <button className="small" onClick={() => void window.tw2?.checkUpdate().then(r => toast(r?.version ? `Versão ${r.version} pronta: usa o botão no topo` : r?.ok ? "Já tens a versão mais recente" : "Não consegui ligar às atualizações. Tenta mais tarde"))}>Procurar agora</button></Row><PreviousRows toast={toast}/></Section>
     <p className="caption">TW2 Companion {__APP_VERSION__}. A palavra-passe é escrita no site do jogo; esta aplicação não a lê.</p></>}
     </div>
