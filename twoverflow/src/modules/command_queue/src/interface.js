@@ -439,6 +439,23 @@ define('two/commandQueue/ui', [
             updateVisibleCommands();
             utils.notif('success', genNotifText(command.type, 'sent'));
         },
+        sendFailed: function (event, command) {
+            updateSentCommands();
+            updateExpiredCommands();
+            updateWaitingCommands();
+            updateVisibleCommands();
+            utils.notif('error', $filter('i18n')(command.tries >= 3 ? 'error_send_gave_up' : 'error_send_failed', $rootScope.loc.ale, 'command_queue'));
+        },
+        sendLate: function (event, command) {
+            if (command.updateCountdown) {
+                $timeHelper.timer.remove(command.updateCountdown);
+            }
+
+            updateExpiredCommands();
+            updateWaitingCommands();
+            updateVisibleCommands();
+            utils.notif('error', $filter('i18n')('error_too_late', $rootScope.loc.ale, 'command_queue'));
+        },
         start: function (event, data) {
             $scope.running = commandQueue.isRunning();
 
@@ -478,6 +495,10 @@ define('two/commandQueue/ui', [
     const init = function () {
         $player = modelDataService.getSelectedCharacter();
         timeOffset = utils.getTimeOffset();
+        $scope.lateness = commandQueue.getLateness();
+        $scope.saveLateness = function () {
+            commandQueue.setLateness($scope.lateness);
+        };
         const attackableBuildingsMap = $gameData.getAttackableBuildings();
 
         for (const building in attackableBuildingsMap) {
@@ -672,6 +693,8 @@ define('two/commandQueue/ui', [
         eventScope.register(eventTypeProvider.COMMAND_QUEUE_SEND_NOT_OWN_VILLAGE, eventHandlers.sendNotOwnVillage);
         eventScope.register(eventTypeProvider.COMMAND_QUEUE_SEND_NO_UNITS_ENOUGH, eventHandlers.sendNoUnitsEnough);
         eventScope.register(eventTypeProvider.COMMAND_QUEUE_SEND, eventHandlers.sendCommand);
+        eventScope.register(eventTypeProvider.COMMAND_QUEUE_SEND_FAILED, eventHandlers.sendFailed);
+        eventScope.register(eventTypeProvider.COMMAND_QUEUE_SEND_LATE, eventHandlers.sendLate);
         eventScope.register(eventTypeProvider.COMMAND_QUEUE_START, eventHandlers.start);
         eventScope.register(eventTypeProvider.COMMAND_QUEUE_STOP, eventHandlers.stop);
 

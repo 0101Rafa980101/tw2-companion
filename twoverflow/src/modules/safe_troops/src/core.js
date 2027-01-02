@@ -187,6 +187,13 @@ define('two/safeTroops', [
             icon: 0,
             officers: {},
             catapult_target: false
+        }, function (data) {
+            const id = data && (data.command_id || data.id);
+
+            if (id && trips[villageId] === trip) {
+                trip.commandId = id;
+                storeTrips();
+            }
         });
 
         addLog(villageId, 'out', refuge.id);
@@ -229,9 +236,12 @@ define('two/safeTroops', [
                 trip.commandId = command.id;
                 storeTrips();
             } else if (now - trip.sent > RESPONSE_TIMEOUT) {
-                trip.done = true;
-                storeTrips();
-                addLog(villageId, 'failed', trip.targetId);
+                // keep looking a bit longer: the list can lag, and a known id can still be cancelled.
+                if (now - trip.sent > RESPONSE_TIMEOUT * 3) {
+                    trip.done = true;
+                    storeTrips();
+                    addLog(villageId, 'failed', trip.targetId);
+                }
             }
 
             return;

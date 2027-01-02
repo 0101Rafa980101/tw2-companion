@@ -604,7 +604,7 @@ define('two/farmOverflow', [
     };
 
     const commandSentListener = function (event, data) {
-        if (!activeFarmer || !currentTarget) {
+        if (!activeFarmer || !currentTarget || !sendingCommand) {
             return;
         }
 
@@ -1149,6 +1149,8 @@ define('two/farmOverflow', [
 
             sendingCommand = true;
             currentTarget = target;
+            this.sendSeq = (this.sendSeq || 0) + 1;
+            const seq = this.sendSeq;
             this.index++;
             this.pendingArrive = timeHelper.gameTime() + getPresetTravelTime(selectedPreset, target);
             this.pendingHaul = {
@@ -1161,11 +1163,27 @@ define('two/farmOverflow', [
             // the server may not answer, don't wait for the next cycle.
             clearTimeout(commandExpireTimer);
             commandExpireTimer = setTimeout(() => {
-                if (this.running && sendingCommand) {
-                    sendingCommand = false;
-                    currentTarget = false;
-                    this.targetStep();
+                if (!this.running || !sendingCommand || this.sendSeq !== seq) {
+                    return;
                 }
+
+                const outgoing = this.village.getCommandListModel && this.village.getCommandListModel().getOutgoingCommands(true);
+                const found = outgoing && outgoing.find((command) => command.targetVillageId === target.id || command.target === target.id);
+
+                if (found) {
+                    this.commandSent({target: {id: target.id}});
+                    return;
+                }
+
+                // the first order may still arrive: do not send another from this village yet.
+                sendingCommand = 'hold';
+                commandExpireTimer = setTimeout(() => {
+                    if (this.running && sendingCommand === 'hold' && this.sendSeq === seq) {
+                        sendingCommand = false;
+                        currentTarget = false;
+                        this.targetStep();
+                    }
+                }, STEP_EXPIRE_TIME);
             }, STEP_EXPIRE_TIME);
 
             debug(2, 'sending attack to %d from %d', target.id, this.villageId);
@@ -1240,6 +1258,9 @@ define('two/farmOverflow', [
             }
         };
 
+        this.stepSeq = (this.stepSeq || 0) + 1;
+        const step = this.stepSeq;
+
         const attackPromise = new Promise((resolve, reject) => {
             delayStep()
                 .then(checkCommandLimit)
@@ -1267,8 +1288,17 @@ define('two/farmOverflow', [
             attackPromise,
             expirePromise
         ])
-            .then(prepareAttack)
-            .catch(stepStatus);
+            .then(() => {
+                if (step === this.stepSeq && !sendingCommand) {
+                    prepareAttack();
+                }
+            })
+            .catch((status) => {
+                if (step === this.stepSeq) {
+                    this.stepSeq++;
+                    stepStatus(status);
+                }
+            });
     };
 
     Farmer.prototype.setStatus = function (newStatus) {
@@ -1282,6 +1312,7 @@ define('two/farmOverflow', [
     Farmer.prototype.commandSent = function (data) {
         sendingCommand = false;
         currentTarget = false;
+        this.sendSeq = (this.sendSeq || 0) + 1;
 
         stopTimers();
         limits.addAttack();

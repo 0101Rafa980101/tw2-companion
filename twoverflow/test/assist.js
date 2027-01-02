@@ -40,7 +40,7 @@ async function main () {
     L.mods['two/builderQueue'].start(); L.hour(7, 23); values.hours = false; L.hour(7, 23); ok('limits: turning the hours off comes back', L.on() === 'builderQueue');
     L = limits({hours: true, start_hour: 22, end_hour: 6}); const hours = [21, 22, 23, 0, 5, 6, 12].map((h) => { L.hour(5, h); return +L.mod.isWorkingTime(); }); ok('limits: hours over midnight', hours.join('') === '0111100', hours.join(''));
     L = limits({hours: true, start_hour: 5, end_hour: 5}); ok('limits: same hour is the whole day', L.mod.isWorkingTime());
-    const store = {}; L = limits({hours: true, start_hour: 8, end_hour: 23}, store); L.mods['two/autoCollector'].start(); L.mods['two/farmOverflow'].start(); L.hour(5, 23); L = limits({hours: true, start_hour: 8, end_hour: 23}, store); L.hour(6, 9); ok('limits: after a refresh only the collector comes back', L.on() === 'autoCollector');
+    const store = {}; L = limits({hours: true, start_hour: 8, end_hour: 23}, store); L.mods['two/autoCollector'].start(); L.mods['two/farmOverflow'].start(); L.hour(5, 23); L = limits({hours: true, start_hour: 8, end_hour: 23}, store); L.hour(6, 9); ok('limits: after a refresh every paused module comes back', L.on() === 'farmOverflow,autoCollector');
 
     L = limits({attacks: 3}); for (let i = 0; i < 3; i++) { L.mod.addAttack(); L.wait(60000); } ok('limits: attacks per hour', !L.mod.canAttack() && L.mod.getStatus().attacks === 3); L.wait(57.5 * 60000); ok('limits: free one hour later', L.mod.canAttack() && L.mod.getStatus().attacks === 2);
     L = limits({}); for (let i = 0; i < 500; i++) { L.mod.addAttack(); } ok('limits: without limit by default', L.mod.canAttack());

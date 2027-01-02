@@ -19,42 +19,46 @@ define('two/incomingAttacks', [
     // big attacks arrive as many commands at once.
     const REQUEST_DELAY = 500;
     const REQUEST_LIMIT = 100;
+    const REQUEST_PAGES = 10;
     const overviewService = injector.get('overviewService');
 
     let initialized = false;
     let requestTimer;
     let attacks = [];
+    let loading = [];
 
-    const onAttacksLoaded = function (data) {
-        attacks = data.commands.filter(function (command) {
-            return command.command_type === COMMAND_TYPES.TYPES.ATTACK;
-        }).map(function (command) {
-            overviewService.formatCommand(command);
+    const readAttack = function (command) {
+        overviewService.formatCommand(command);
 
-            const unit = attackView.getSlowestUnit(command);
+        const unit = attackView.getSlowestUnit(command);
+        const units = command.units || command.unit_info || {};
+        const hasNoble = !!(units.snob || units[UNIT_TYPES.SNOB] || (command.unit_types && command.unit_types.indexOf(UNIT_TYPES.SNOB) >= 0));
 
-            return {
-                id: command.command_id,
-                unit: unit,
-                // only by the travel time: trebuchets and nobles have close speeds.
-                noble: unit === UNIT_TYPES.SNOB,
-                player: command.originCharacter ? command.originCharacter.name : '',
-                origin: utils.genVillageLabel(command.originVillage),
-                target: utils.genVillageLabel(command.targetVillage),
-                targetId: command.targetVillage.id,
-                arrive: command.model.completedAt
-            };
-        });
-
-        eventQueue.trigger(eventTypeProvider.INCOMING_ATTACKS_UPDATE);
+        return {
+            id: command.command_id,
+            unit: unit,
+            // the slowest unit can hide a noble that travels with slower troops.
+            noble: hasNoble || unit === UNIT_TYPES.SNOB,
+            player: command.originCharacter ? command.originCharacter.name : '',
+            origin: utils.genVillageLabel(command.originVillage),
+            target: utils.genVillageLabel(command.targetVillage),
+            targetId: command.targetVillage.id,
+            arrive: command.model.completedAt
+        };
     };
 
     const incomingAttacks = {};
 
-    incomingAttacks.load = function () {
+    incomingAttacks.load = function (offset) {
+        offset = offset || 0;
+
+        if (!offset) {
+            loading = [];
+        }
+
         socketService.emit(routeProvider.OVERVIEW_GET_INCOMING, {
             count: REQUEST_LIMIT,
-            offset: 0,
+            offset: offset,
             sorting: 'time_completed',
             reverse: 0,
             groups: [],
@@ -62,7 +66,21 @@ define('two/incomingAttacks', [
                 COMMAND_TYPES.TYPES.ATTACK
             ],
             villages: []
-        }, onAttacksLoaded);
+        }, function (data) {
+            const page = data.commands || [];
+
+            loading = loading.concat(page.filter(function (command) {
+                return command.command_type === COMMAND_TYPES.TYPES.ATTACK;
+            }).map(readAttack));
+
+            if (page.length >= REQUEST_LIMIT && offset + REQUEST_LIMIT < REQUEST_LIMIT * REQUEST_PAGES) {
+                incomingAttacks.load(offset + REQUEST_LIMIT);
+                return;
+            }
+
+            attacks = loading;
+            eventQueue.trigger(eventTypeProvider.INCOMING_ATTACKS_UPDATE);
+        });
     };
 
     const requestAttacks = function () {

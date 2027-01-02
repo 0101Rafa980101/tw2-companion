@@ -57,6 +57,10 @@
         "error_relocate_disabled": "A transferência não está ativa neste mundo.",
         "error_no_map_selected_village": "Nenhuma aldeia selecionada no mapa.",
         "error_remove_error": "Erro ao remover o comando.",
+        "error_send_failed": "O servidor recusou o comando. Vou tentar outra vez.",
+        "error_send_gave_up": "O comando não saiu depois de várias tentativas.",
+        "error_too_late": "O comando atrasou mais do que o permitido e não saiu.",
+        "lateness": "Atraso máximo (milissegundos)",
         "tab_add": "Adicionar comando",
         "tab_waiting": "Comandos em espera",
         "tab_logs": "Registo de comandos"

@@ -373,8 +373,34 @@ define('two/appBridge', [
             })),
             villages: Object.values(modelDataService.getSelectedCharacter().getVillages())
                 .map((village) => Object.assign(getLiveVillage(village), {goal: goals[village.getId()] || false}))
-                .sort((a, b) => a.name < b.name ? -1 : 1)
+                .sort((a, b) => a.name < b.name ? -1 : 1),
+            logs: moduleLogs()
         };
+    };
+
+    const moduleLogs = function () {
+        const take = function (name, list) {
+            return (list || []).slice(0, 8).map((log) => ({
+                module: name,
+                time: log.time || 0,
+                text: [log.type, log.villageId, log.targetId, log.building, log.unit].filter(Boolean).join(' ')
+            }));
+        };
+        const safe = function (id) {
+            try {
+                return require('two/' + id);
+            } catch (e) {
+                return false;
+            }
+        };
+
+        return []
+            .concat(take('Farm', farmOverflow.getLogs && farmOverflow.getLogs()))
+            .concat(take('Builder', builderQueue.getLogs && builderQueue.getLogs()))
+            .concat(take('Recruiter', safe('unitRecruiter') && safe('unitRecruiter').getLogs()))
+            .concat(take('Safe', safe('safeTroops') && safe('safeTroops').getLogs()))
+            .concat(take('Balancer', safe('resourceBalancer') && safe('resourceBalancer').getLogs()))
+            .slice(0, 24);
     };
 
     const getLateGoals = function () {
