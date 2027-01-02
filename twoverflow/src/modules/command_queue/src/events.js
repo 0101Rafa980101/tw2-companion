@@ -1,6 +1,8 @@
 define('two/commandQueue/events', [], function () {
     angular.extend(eventTypeProvider, {
         COMMAND_QUEUE_SEND: 'commandqueue_send',
+        COMMAND_QUEUE_SEND_FAILED: 'commandqueue_send_failed',
+        COMMAND_QUEUE_SEND_LATE: 'commandqueue_send_late',
         COMMAND_QUEUE_SEND_TIME_LIMIT: 'commandqueue_send_time_limit',
         COMMAND_QUEUE_SEND_NOT_OWN_VILLAGE: 'commandqueue_send_not_own_village',
         COMMAND_QUEUE_SEND_NO_UNITS_ENOUGH: 'commandqueue_send_no_units_enough',

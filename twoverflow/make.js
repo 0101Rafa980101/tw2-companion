@@ -71,21 +71,25 @@ function lintCode () {
 
         console.log('Running lint');
 
-        const eslint = require('eslint');
-        const CLIEngine = eslint.CLIEngine;
-        const cli = new CLIEngine;
-        const lint = cli.executeOnFiles(path.join(__dirname, 'src'));
+        const {ESLint} = require('eslint');
+        const cli = new ESLint;
+        cli.lintFiles(path.join(__dirname, 'src')).then(function (results) {
+            const errorCount = results.reduce((n, r) => n + r.errorCount, 0);
+            const warningCount = results.reduce((n, r) => n + r.warningCount, 0);
 
-        if (lint.errorCount || lint.warningCount) {
-            const formatter = cli.getFormatter();
-            console.log(formatter(lint.results));
-        }
+            if (errorCount || warningCount) {
+                return cli.loadFormatter().then(function (formatter) {
+                    console.log(formatter.format(results));
+                    if (errorCount) {
+                        reject(LINT_ERROR);
+                    } else {
+                        resolve();
+                    }
+                });
+            }
 
-        if (lint.errorCount) {
-            reject(LINT_ERROR);
-        } else {
             resolve();
-        }
+        }).catch(reject);
     });
 }
 

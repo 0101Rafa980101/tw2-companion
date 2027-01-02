@@ -26,7 +26,8 @@ define('two/limits', [
     const STORAGE_KEYS = {
         SETTINGS: 'limits_settings',
         ATTACKS: 'limits_attacks',
-        COLLECTOR: 'limits_collector_paused'
+        COLLECTOR: 'limits_collector_paused',
+        PAUSED: 'limits_paused'
     };
     const MODULES = {
         farmOverflow: {
@@ -99,10 +100,11 @@ define('two/limits', [
     };
 
     /**
-     * The collector is the only module that comes back after a refresh of the page.
+     * Hours pause is stored for every module, so a refresh does not start them again.
      */
     const setPaused = function (ids) {
         paused = ids;
+        Lockr.set(STORAGE_KEYS.PAUSED, paused);
         Lockr.set(STORAGE_KEYS.COLLECTOR, paused.includes(COLLECTOR));
     };
 
@@ -246,7 +248,11 @@ define('two/limits', [
         });
 
         attacks = Lockr.get(STORAGE_KEYS.ATTACKS, [], true);
-        paused = Lockr.get(STORAGE_KEYS.COLLECTOR, false, true) ? [COLLECTOR] : [];
+        paused = Lockr.get(STORAGE_KEYS.PAUSED, null, true);
+        if (!Array.isArray(paused)) {
+            paused = Lockr.get(STORAGE_KEYS.COLLECTOR, false, true) ? [COLLECTOR] : [];
+        }
+        paused = paused.filter((id) => MODULES[id]);
 
         settings.onChange(limits.check);
         setInterval(limits.check, CHECK_INTERVAL);

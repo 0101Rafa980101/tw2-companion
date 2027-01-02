@@ -229,7 +229,7 @@ define('two/unitRecruiter', [
 
     const startTimer = function () {
         clearInterval(intervalId);
-        intervalId = setInterval(recruitCycle, localSettings[SETTINGS.CHECK_INTERVAL]);
+        intervalId = setInterval(recruitCycle, Math.round(localSettings[SETTINGS.CHECK_INTERVAL] * (0.9 + Math.random() * 0.2)));
         recruitCycle();
     };
 

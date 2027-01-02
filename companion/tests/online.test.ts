@@ -33,7 +33,7 @@ describe("atualizações pela internet", () => {
   it("descarrega as duas e a aplicação reconhece-as", async () => {
     publish("0.8.0", "2.4.0");
     expect(await fetchUpdates(options())).toEqual({ app: "0.8.0", estratega: "2.4.0" });
-    expect((await findUpdate(path.join(dir, "updates"), "0.7.1"))?.version).toBe("0.8.0");
+    expect((await findUpdate(path.join(dir, "updates"), "0.7.1", key))?.version).toBe("0.8.0");
     expect(script()).toEqual({ version: "2.4.0", code: "codigo 2.4.0" });
   });
   it("mostra o progresso do instalador", async () => {
@@ -67,7 +67,7 @@ describe("atualizações pela internet", () => {
     expect(fs.readdirSync(up).filter(f => f.endsWith(".exe")).sort()).toEqual(["TW2-Companion-Setup-0.7.1.exe", "TW2-Companion-Setup-0.8.0.exe"]);
     expect(previousInstaller(up, "0.8.0")?.version).toBe("0.7.1"); expect(previousInstaller(up, "0.7.1")).toBeNull();
     blockVersion(up, "0.8.0"); blockVersion(path.join(dir, "estratega"), "2.4.0");
-    expect(await findUpdate(up, "0.7.1")).toBeNull(); expect(script().version).toBe("2.3.0");
+    expect(await findUpdate(up, "0.7.1", key)).toBeNull(); expect(script().version).toBe("2.3.0");
     asked = []; await fetchUpdates(options()); expect(asked).toEqual(["versions.json"]);
     publish("0.8.1", "2.4.1"); expect(await fetchUpdates(options())).toEqual({ app: "0.8.1", estratega: "2.4.1" });
   });

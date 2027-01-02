@@ -20,6 +20,7 @@ export type Live = {
   weeks: string[]; growth: { name: string; points: (number | null)[]; troops: (number | null)[]; farm: (number | null)[] }[];
   attacks: { guess: string; help: { name: string; food: number; time: number }[]; noble: boolean; unit: string; player: string; origin: string; target: string; time: number }[];
   commands: { type: string; origin: string; target: string; time: number; arrive: number }[];
+  logs: { module: string; time: number; text: string }[];
 };
 export type LiveWorld = { id: number; world: string; running: string[]; paused: number; offline: number; live: Live | null };
 export type Options = { resume: boolean; summary: boolean; summaryHour: number; weekly?: boolean; /** Horas de silêncio: a Estratega TW2 não toca. */ quiet?: boolean };
@@ -66,6 +67,7 @@ export function readLive(raw: unknown): Live | null {
       farm: n(r.farm), attacksTotal: n(r.attacksTotal), commandsTotal: n(r.commandsTotal), commandsRunning: r.commandsRunning === true,
       attacks: items(r.attacks, 30).map(a => ({ guess: a.guess === "fake" || a.guess === "real" ? a.guess : "", help: items(a.help, 3).map(h => ({ name: text(h.name, 60), food: n(h.food), time: n(h.time) })), noble: a.noble === true, unit: text(a.unit, 40), player: text(a.player, 60), origin: text(a.origin, 80), target: text(a.target, 80), time: n(a.time) })),
       commands: items(r.commands, 30).map(a => ({ type: text(a.type, 20), origin: text(a.origin, 80), target: text(a.target, 80), time: n(a.time), arrive: n(a.arrive) })),
+      logs: items(r.logs, 24).map(l => ({ module: text(l.module, 40), time: n(l.time), text: text(l.text, 120) })).filter(l => l.module && l.text),
       villages: items(r.villages, 500).map(v => ({
         name: text(v.name, 60), x: n(v.x), y: n(v.y), points: n(v.points), ready: v.ready === true, storage: n(v.storage), food: n(v.food), troops: n(v.troops), next: text(v.next, 40), full: num(v.full), goal: v.goal && typeof v.goal === "object" ? { name: text(obj(v.goal).name, 40), level: n(obj(v.goal).level), state: text(obj(v.goal).state, 10), time: n(obj(v.goal).time) } : null,
         resources: [0, 1, 2].map(i => n(Array.isArray(v.resources) ? (v.resources as unknown[])[i] : 0)),
@@ -119,7 +121,7 @@ type Config = {
 export function createBridge(c: Config) {
   const file = path.join(c.dir, "estratega-estado.json");
   const now = c.now ?? (() => new Date());
-  const pages = new Map<number, { page: Page; key: string; status: Status | null; resumed: boolean; busy: boolean; weeklyAt: number }>();
+  const pages = new Map<number, { page: Page; key: string; status: Status | null; resumed: boolean; resumeTries: number; resumeAt: number; busy: boolean; weeklyAt: number }>();
   let saved: Saved = {};
   try {
     for (const [key, v] of Object.entries(obj(JSON.parse(fs.readFileSync(file, "utf8"))))) {
@@ -180,17 +182,30 @@ export function createBridge(c: Config) {
       // Ainda a carregar, ou o separador mudou de página entretanto.
       if (!status || pages.get(id) !== p) return;
       const entry = saved[p.key] ??= { labels: [] };
+      if (!p.status) c.onWorld(id, status.world.name);
       if (!p.resumed) {
-        p.resumed = true;
-        c.onWorld(id, status.world.name);
         const labels = entry.labels;
-        if (c.options().resume && labels.length) {
-          const raw = await ask(p.page, `resume(${JSON.stringify(labels)})`);
-          const started = list(typeof raw === "string" ? JSON.parse(raw) : []).filter((x): x is string => typeof x === "string");
-          if (started.length) c.onResumed(status.world.name, started);
-          // Lê outra vez, já com tudo ligado.
-          const again = readStatus(await ask(p.page, "poll()"));
-          if (again) { again.events.unshift(...status.events); Object.assign(status, again); }
+        if (!c.options().resume || !labels.length) p.resumed = true;
+        else if (now().getTime() >= p.resumeAt) {
+          try {
+            const raw = await ask(p.page, `resume(${JSON.stringify(labels)})`);
+            const started = list(typeof raw === "string" ? JSON.parse(raw) : []).filter((x): x is string => typeof x === "string");
+            const again = readStatus(await ask(p.page, "poll()"));
+            if (again) { again.events.unshift(...status.events); Object.assign(status, again); }
+            const have = new Set([...(again ?? status).running.map(r => r.label), ...(again ?? status).paused]);
+            if (labels.every(l => have.has(l) || started.includes(l))) {
+              p.resumed = true;
+              if (started.length) c.onResumed(status.world.name, started);
+            } else {
+              p.resumeTries++;
+              p.resumeAt = now().getTime() + Math.min(60_000, 2000 * 2 ** Math.min(p.resumeTries, 5));
+              if (p.resumeTries >= 8) p.resumed = true;
+            }
+          } catch {
+            p.resumeTries++;
+            p.resumeAt = now().getTime() + Math.min(60_000, 2000 * 2 ** Math.min(p.resumeTries, 5));
+            if (p.resumeTries >= 8) p.resumed = true;
+          }
         }
       }
       const labels = [...new Set([...status.running.map(r => r.label), ...status.paused])].sort();
@@ -227,7 +242,7 @@ export function createBridge(c: Config) {
       if (!live || Math.abs(at - live.at) > 3000) live = { at, worlds: readWorlds() };
       return live.worlds;
     },
-    track(page: Page, key: string) { pages.set(page.id, { page, key, status: null, resumed: false, busy: false, weeklyAt: 0 }); },
+    track(page: Page, key: string) { pages.set(page.id, { page, key, status: null, resumed: false, resumeTries: 0, resumeAt: 0, busy: false, weeklyAt: 0 }); },
     untrack(id: number) { if (pages.delete(id)) c.onStatus(); },
     poll: () => Promise.all([...pages.keys()].map(poll)),
     worldOf: (id: number) => pages.get(id)?.status?.world.name,

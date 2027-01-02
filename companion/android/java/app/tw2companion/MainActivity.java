@@ -77,8 +77,14 @@ public class MainActivity extends Activity {
     private static String address(Intent intent) {
         Uri uri = intent == null ? null : intent.getData();
         if (uri == null || !uri.isHierarchical()) return HOME;
-        String code = "tw2companion".equals(uri.getScheme()) ? uri.getQueryParameter("c") : HOST.equals(uri.getHost()) ? uri.getFragment() : null;
+        String code = "tw2companion".equals(uri.getScheme()) ? firstCode(uri.getFragment(), uri.getQueryParameter("c")) : HOST.equals(uri.getHost()) ? uri.getFragment() : null;
         return code != null && code.matches("[A-Za-z0-9_-]{40,60}") ? HOME + "#" + code : HOME;
+    }
+
+    /** O código novo vem no fragmento; o parâmetro antigo continua a servir para quem já tem o link. */
+    private static String firstCode(String fragment, String query) {
+        if (fragment != null && fragment.matches("[A-Za-z0-9_-]{40,60}")) return fragment;
+        return query;
     }
 
     @Override

@@ -29,17 +29,24 @@ O computador e o telemóvel trocam mensagens por uma caixa de correio (`web/api/
 - Criar o APK: `android/build.sh`, sem o Android Studio.
 
 ## Atualizações
-Ao abrir e de hora a hora, a aplicação lê `<updateUrl>/versions.json` (endereço em `package.json`; vazio desliga). Só aceita ficheiros assinados com a nossa chave e com o SHA-512 certo.
+Ao abrir e de 10 em 10 minutos, a aplicação lê `<updateUrl>/versions.json` (endereço em `package.json`; vazio desliga). Só aceita ficheiros assinados com a nossa chave e com o SHA-512 certo.
 - **Estratega TW2**: entra em vigor ao recarregar o jogo, sem instalar nada.
 - **Aplicação**: descarrega em segundo plano; instala com o botão no topo ou na abertura seguinte e volta ao mundo onde estavas.
 - **Voltar atrás**: em **Definições**, para a versão anterior. A que correu mal não volta a ser instalada.
 
-Também continua a vigiar `%APPDATA%/tw2-companion/updates` (`scripts/publish-local.mjs`).
+Também continua a vigiar `%APPDATA%/tw2-companion/updates` (`scripts/publish-local.mjs`). O `latest.json` desta pasta também tem de vir assinado; sem a chave a aplicação ignora-o.
+
+O instalador Windows pode ser assinado com um certificado. Sem certificado a compilação segue na mesma, sem assinatura:
+- `CSC_LINK` e `CSC_KEY_PASSWORD`: certificado `.pfx` (ficheiro ou base64) e a palavra-passe.
+- Azure Trusted Signing: `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`, `AZURE_CODE_SIGNING_ENDPOINT`, `AZURE_CODE_SIGNING_ACCOUNT`, `AZURE_CERT_PROFILE_NAME` e, se quiseres, `AZURE_PUBLISHER_NAME`.
+
+Não metas o certificado no repositório.
 
 Para preparar uma versão, depois de `npm run build`:
 
 ```bash
 node scripts/make-release.mjs "release/TW2 Companion Setup X.Y.Z.exe" <chave.pem> <pasta>
+node scripts/publish-local.mjs "release/TW2 Companion Setup X.Y.Z.exe" X.Y.Z <pasta-updates> <chave.pem>
 ```
 
 A chave privada fica fora do projeto. Sem ela não se podem lançar mais atualizações.

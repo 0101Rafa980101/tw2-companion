@@ -38,7 +38,7 @@ export function NoticesPanel({ notices, worlds, onStop }: { notices: Notice[]; w
       {worlds.some(w => w.running.length) && <div className="pad"><button className="stop" onClick={onStop}>Parar tudo</button></div>}</div>
       : <p className="caption">Nenhum mundo aberto.</p>}
     <div className="list-head"><div className="segments" role="group" aria-label="Que avisos mostrar">{[["all", "Todos"], ["attack", "Ataques"], ["other", "Outros"]].map(([id, name]) => <button key={id} aria-pressed={kind === id} onClick={() => setKind(id)}>{name}</button>)}</div>
-      {notices.length > 0 && <button className="small ghost" onClick={() => window.tw2?.clearNotices()}><Trash2 size={13}/> Limpar</button>}</div>
+      {notices.length > 0 && <button className="small ghost" onClick={() => { if (confirm("Limpar todos os avisos?")) window.tw2?.clearNotices(); }}><Trash2 size={13}/> Limpar</button>}</div>
     {!shown.length && <div className="empty"><BellRing size={30}/><b>Sem avisos</b><span>Ataques, armazéns cheios e resumos ficam guardados aqui.</span></div>}
     {days.map(d => <section key={d}><h3 className="label">{d}</h3><div className="box">{shown.filter(n => day(n.at) === d).map(n => {
       const [Icon, tone] = LOOK[n.kind] ?? LOOK.info;

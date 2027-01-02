@@ -2,7 +2,7 @@
 
 Aplicação para Windows que abre o Tribal Wars 2 e carrega dentro dele a **Estratega TW2**.
 
-**[Descarregar a última versão](../../releases/latest)**: abre o ficheiro `TW2-Companion-Setup-….exe`. O Windows pode avisar que não conhece o autor, porque o instalador não tem certificado pago. A partir daí, a aplicação atualiza-se sozinha.
+**[Descarregar a última versão](../../releases/latest)**: abre o ficheiro `TW2-Companion-Setup-….exe`. O Windows pode avisar que não conhece o autor, se o instalador não tiver certificado. A partir daí, a aplicação atualiza-se sozinha.
 
 > As [regras do jogo, §5](https://support.innogames.com/kb/TribalWars2/pt_PT/1542), proíbem ferramentas que jogam por ti, com possível bloqueio permanente da conta. Usa por tua conta e risco. Este projeto não tem ligação à InnoGames.
 

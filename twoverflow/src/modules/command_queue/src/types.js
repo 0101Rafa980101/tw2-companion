@@ -19,7 +19,9 @@ define('two/commandQueue/types/events', [], function () {
         NOT_ENOUGH_UNITS: 'not_enough_units',
         TIME_LIMIT: 'time_limit',
         COMMAND_REMOVED: 'command_removed',
-        COMMAND_SENT: 'command_sent'
+        COMMAND_SENT: 'command_sent',
+        COMMAND_FAILED: 'command_failed',
+        COMMAND_LATE: 'command_late'
     };
 });
 

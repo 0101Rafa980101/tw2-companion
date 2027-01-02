@@ -2,7 +2,8 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notificati
 import type { IpcMainEvent, IpcMainInvokeEvent, WebContents, WebPreferences } from "electron";
 import fs from "node:fs";
 import path from "node:path";
-import { blockVersion, findUpdate, firstAttempt, isNewer, previousInstaller, runInstaller } from "./updater";
+import { blockVersion, findUpdate, firstAttempt, isNewer, previousInstaller, runInstaller, verifyInstaller } from "./updater";
+import { isAllowedExternal } from "./links";
 import type { Update } from "./updater";
 import { createLoader } from "./estratega";
 import { fetchUpdates, pickScript } from "./online";
@@ -38,7 +39,7 @@ function isAllowedGameUrl(rawUrl: string): boolean {
 }
 
 function openOutside(url: string) {
-  if (url.startsWith("https://")) void shell.openExternal(url);
+  if (isAllowedExternal(url)) void shell.openExternal(url);
 }
 
 function secureGameContents(contents: WebContents) {
@@ -221,7 +222,7 @@ function createWindow() {
     // O alarme de nobres tem de tocar sem ninguém ter carregado na janela.
     webPreferences: { ...shellPreferences(true), autoplayPolicy: "no-user-gesture-required" }
   });
-  win.setAppDetails({ appId: APP_ID, appIconPath: icon, appIconIndex: 0, relaunchCommand: `"${process.execPath}"`, relaunchDisplayName: "TW2 Companion" });
+  if (process.platform === "win32") win.setAppDetails({ appId: APP_ID, appIconPath: icon, appIconIndex: 0, relaunchCommand: `"${process.execPath}"`, relaunchDisplayName: "TW2 Companion" });
 
   win.once("ready-to-show", () => {
     if (state.maximized) win?.maximize();
@@ -343,26 +344,28 @@ function checkUpdate(): Promise<Update | null> {
 async function installUpdate(): Promise<boolean> {
   // Verifica outra vez: o ficheiro pode ter mudado desde a última procura.
   const found = await checkUpdate();
-  if (!found || !(await runInstaller(found))) return false;
+  if (!found || !(await verifyInstaller(updatesDir(), found)) || !(await runInstaller(found))) return false;
   quitting = true;
   app.quit();
   return true;
 }
 
 /** O que há para voltar atrás: a aplicação e a Estratega TW2 que se descarregou à parte. */
-function previous() {
+async function previous() {
   const bundled = (JSON.parse(fs.readFileSync(path.join(bundledScript, "estratega.json"), "utf8")) as { version: string }).version;
   const script = pickScript(bundledScript, scriptDir()).version;
-  return { app: app.isPackaged ? previousInstaller(updatesDir(), app.getVersion())?.version ?? null : null, estratega: isNewer(script, bundled) ? bundled : null, script };
+  const old = app.isPackaged ? previousInstaller(updatesDir(), app.getVersion()) : null;
+  const appBack = old && await verifyInstaller(updatesDir(), old) ? old.version : null;
+  return { app: appBack, estratega: isNewer(script, bundled) ? bundled : null, script };
 }
 
 async function goBack(kind: unknown): Promise<boolean> {
-  if (kind === "estratega" && previous().estratega) {
-    blockVersion(scriptDir(), previous().script);
+  if (kind === "estratega" && (await previous()).estratega) {
+    blockVersion(scriptDir(), (await previous()).script);
     return true;
   }
   const old = kind === "app" && app.isPackaged ? previousInstaller(updatesDir(), app.getVersion()) : null;
-  if (!old) return false;
+  if (!old || !(await verifyInstaller(updatesDir(), old))) return false;
   blockVersion(updatesDir(), app.getVersion());
   if (!(await runInstaller(old))) return false;
   quitting = true;

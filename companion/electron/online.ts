@@ -1,15 +1,15 @@
 // Atualizações pela internet. O manifesto (versions.json) vem assinado: um sítio invadido não consegue instalar nada nosso por nós.
-import { createHash, createPublicKey, verify } from "node:crypto";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
-import { blockedVersion, isNewer } from "./updater";
+import { PUBLIC_KEY, readSigned } from "./sign";
+import { blockedVersion, isNewer, keepManifest } from "./updater";
 
 export type Item = { version: string; file: string; size: number; sha512: string };
 export type Manifest = { app: Item; estratega: Item };
 type Fetch = (url: string) => Promise<Response>;
 
-/** Só a chave pública. A privada nunca entra no projeto. */
-export const PUBLIC_KEY = "MCowBQYDK2VwAyEAMA/YeKYFigv2OnTt6Frj12WmLEtQ0toCz8t818F+gto=";
+export { PUBLIC_KEY };
 
 const LIMITS = { app: 400_000_000, estratega: 20_000_000 };
 const sha512 = (data: Uint8Array) => createHash("sha512").update(data).digest("hex");
@@ -25,9 +25,8 @@ function item(value: unknown, kind: keyof typeof LIMITS): Item | null {
 /** Lê o manifesto, ou null se a assinatura não for nossa ou faltar alguma coisa. */
 export function readManifest(raw: string, key = PUBLIC_KEY): Manifest | null {
   try {
-    const { data, signature } = JSON.parse(raw) as { data: string; signature: string };
-    const publicKey = createPublicKey({ key: Buffer.from(key, "base64"), format: "der", type: "spki" });
-    if (!verify(null, Buffer.from(data), publicKey, Buffer.from(signature, "base64"))) return null;
+    const data = readSigned(raw, key);
+    if (!data) return null;
     const parsed = JSON.parse(data) as Record<string, unknown>;
     const app = item(parsed.app, "app"), estratega = item(parsed.estratega, "estratega");
     return app && estratega ? { app, estratega } : null;
@@ -93,7 +92,9 @@ export async function fetchUpdates(o: Options): Promise<{ app: string | null; es
       if (fs.existsSync(o.updatesDir)) for (const f of fs.readdirSync(o.updatesDir)) if (/^TW2-Companion-Setup-\d+\.\d+\.\d+\.exe$/.test(f) && f !== `TW2-Companion-Setup-${o.appVersion}.exe`) fs.rmSync(path.join(o.updatesDir, f), { force: true });
       writeWhole(target, data);
     }
-    writeWhole(path.join(o.updatesDir, "latest.json"), JSON.stringify(app, null, 2));
+    writeWhole(path.join(o.updatesDir, "latest.json"), raw);
+    writeWhole(path.join(o.updatesDir, "versions.json"), raw);
+    keepManifest(o.updatesDir, app.version, raw);
     result.app = app.version;
   }
   return result;

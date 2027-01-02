@@ -77,7 +77,7 @@ describe("Dados para o telemóvel", () => {
   const live = { farm: 5.4, attacksTotal: 1, attacks: [{ noble: 1, player: "<b>x\u0000", time: "x" }], commandsRunning: true, commands: "x", villages: [{ name: "A", ready: true, resources: [1, "x"], jobs: [{ name: "Muralha", level: 2, time: 9 }], lixo: 1 }] };
   it("limpa o que vem do jogo", () => {
     for (const raw of [null, "x", "{}", 1]) expect(readLive(raw)).toBeNull();
-    expect(readLive(JSON.stringify(live))).toEqual({ modules: [], days: [], weeks: [], growth: [], farm: 5, attacksTotal: 1, commandsTotal: 0, commandsRunning: true, commands: [], attacks: [{ guess: "", help: [], noble: false, unit: "", player: "<b>x", origin: "", target: "", time: 0 }], villages: [{ name: "A", x: 0, y: 0, points: 0, ready: true, storage: 0, food: 0, troops: 0, next: "", full: null, goal: null, resources: [1, 0, 0], jobs: [{ name: "Muralha", level: 2, time: 9 }] }] });
+    expect(readLive(JSON.stringify(live))).toEqual({ modules: [], days: [], weeks: [], growth: [], farm: 5, attacksTotal: 1, commandsTotal: 0, commandsRunning: true, commands: [], logs: [], attacks: [{ guess: "", help: [], noble: false, unit: "", player: "<b>x", origin: "", target: "", time: 0 }], villages: [{ name: "A", x: 0, y: 0, points: 0, ready: true, storage: 0, food: 0, troops: 0, next: "", full: null, goal: null, resources: [1, 0, 0], jobs: [{ name: "Muralha", level: 2, time: 9 }] }] });
   });
   it("pergunta ao jogo uma vez para vários telemóveis, e não espera por um separador bloqueado", async () => {
     let clock = 0, asked = 0; const none = () => undefined;

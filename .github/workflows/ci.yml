@@ -1,0 +1,41 @@
+name: CI
+on:
+  push:
+  pull_request:
+jobs:
+  companion:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: companion
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: companion/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+  twoverflow:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: twoverflow
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: twoverflow/package-lock.json
+      - run: npm ci
+      - run: node make.js --lint
+      - run: node test/modules.js
+      - run: node test/war.js
+      - run: node test/assist.js
+      - run: node test/new-modules.js
+      - run: node test/plans.js
+      - run: node test/reports.js

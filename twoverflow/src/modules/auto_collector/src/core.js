@@ -163,7 +163,7 @@ define('two/autoCollector', [
             setTimeout(function () {
                 recall = true;
                 analyse();
-            }, 1500);
+            }, 1500 + Math.floor(Math.random() * 700));
         });
 
         $rootScope.$on(eventTypeProvider.RESOURCE_DEPOSIT_JOBS_REROLLED, analyse);

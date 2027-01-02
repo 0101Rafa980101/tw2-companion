@@ -31,7 +31,12 @@ define('two/commandQueue', [
     OFFICER_TYPES,
     UNIT_TYPES
 ) {
-    const CHECKS_PER_SECOND = 50;
+    const CHECKS_PER_SECOND = 100;
+    const DEFAULT_LATENESS = 2000;
+    const ACK_TIMEOUT = 8000;
+    const MAX_TRIES = 3;
+    const pendingSends = {};
+    let sendAhead = 0;
     const COMMAND_TYPE_LIST = Object.values(COMMAND_TYPES);
     const DATE_TYPE_LIST = Object.values(DATE_TYPES);
     const UNIT_TYPE_LIST = Object.values(UNIT_TYPES);
@@ -87,8 +92,23 @@ define('two/commandQueue', [
         }
     };
 
+    const nowTime = function () {
+        return timeHelper.gameTime() + timeOffset;
+    };
+
     const timeToSend = function (sendTime) {
-        return sendTime < (timeHelper.gameTime() + timeOffset);
+        return sendTime < (nowTime() + sendAhead);
+    };
+
+    const latenessLimit = function () {
+        const stored = Lockr.get(STORAGE_KEYS.LATENESS, DEFAULT_LATENESS, true);
+        const value = parseInt(stored, 10);
+
+        return value >= 0 && value <= 60000 ? value : DEFAULT_LATENESS;
+    };
+
+    const tooLate = function (command) {
+        return nowTime() - command.sendTime > latenessLimit();
     };
 
     const sortWaitingQueue = function () {
@@ -129,7 +149,7 @@ define('two/commandQueue', [
         const storedQueue = Lockr.get(STORAGE_KEYS.QUEUE_COMMANDS, [], true);
 
         utils.each(storedQueue, function (command) {
-            if (timeHelper.gameTime() > command.sendTime) {
+            if (tooLate(command)) {
                 pushExpiredCommand(command);
             } else {
                 pushWaitingCommand(command);
@@ -194,7 +214,13 @@ define('two/commandQueue', [
 
             // sent commands are removed from the list, so loop through a copy.
             for (const command of waitingCommands.slice()) {
-                if (timeToSend(command.sendTime)) {
+                if (command.pending) {
+                    continue;
+                }
+
+                if (tooLate(command)) {
+                    commandQueue.expireCommand(command, EVENT_CODES.COMMAND_LATE);
+                } else if (timeToSend(command.sendTime)) {
                     if (running) {
                         commandQueue.sendCommand(command);
                     } else {
@@ -227,10 +253,76 @@ define('two/commandQueue', [
 
         loadStoredCommands();
         listenCommands();
+        listenAcks();
 
         window.addEventListener('beforeunload', function (event) {
             if (running && waitingCommands.length) {
                 event.returnValue = true;
+            }
+        });
+    };
+
+    const finishSend = function (command) {
+        if (!command.pending) {
+            return;
+        }
+
+        command.pending = false;
+        delete pendingSends[command.id];
+        clearTimeout(command.ackTimer);
+        sendAhead = Math.min(500, Math.max(sendAhead, Date.now() - (command.sentAt || Date.now())));
+        pushSentCommand(command);
+        storeSentQueue();
+        commandQueue.removeCommand(command, EVENT_CODES.COMMAND_SENT);
+        eventQueue.trigger(eventTypeProvider.COMMAND_QUEUE_SEND, command);
+    };
+
+    const failSend = function (command) {
+        if (!command.pending) {
+            return;
+        }
+
+        command.pending = false;
+        delete pendingSends[command.id];
+        clearTimeout(command.ackTimer);
+
+        if ((command.tries || 0) < MAX_TRIES && !tooLate(command)) {
+            eventQueue.trigger(eventTypeProvider.COMMAND_QUEUE_SEND_FAILED, command);
+            commandQueue.sendCommand(command);
+            return;
+        }
+
+        commandQueue.expireCommand(command, EVENT_CODES.COMMAND_FAILED);
+        eventQueue.trigger(eventTypeProvider.COMMAND_QUEUE_SEND_FAILED, command);
+    };
+
+    const listenAcks = function () {
+        if (typeof $rootScope === 'undefined' || !$rootScope.$on) {
+            return;
+        }
+
+        $rootScope.$on(eventTypeProvider.COMMAND_SENT, function (event, data) {
+            const command = waitingCommands.find(function (item) {
+                return item.pending && item.origin.id === data.origin.id && item.target.id === data.target.id && item.type === data.type;
+            });
+
+            if (command) {
+                finishSend(command);
+            }
+        });
+
+        $rootScope.$on(eventTypeProvider.MESSAGE_ERROR, function (event, data) {
+            const cause = data && data.cause;
+            const route = routeProvider.SEND_CUSTOM_ARMY;
+
+            if (!cause || !route || (route.type !== cause && cause !== route)) {
+                return;
+            }
+
+            const command = waitingCommands.find((item) => item.pending);
+
+            if (command) {
+                failSend(command);
             }
         });
     };
@@ -243,7 +335,26 @@ define('two/commandQueue', [
             return commandQueue.expireCommand(command, units);
         }
 
+        const before = JSON.stringify(command.units);
         command.units = units;
+
+        if (command.dateType === DATE_TYPES.ARRIVE && before !== JSON.stringify(units)) {
+            command.travelTime = utils.getTravelTime(command.origin, command.target, command.units, command.type, command.officers, true);
+            command.sendTime = command.arriveTime - command.travelTime;
+
+            if (!timeToSend(command.sendTime)) {
+                return;
+            }
+
+            if (tooLate(command)) {
+                return commandQueue.expireCommand(command, EVENT_CODES.COMMAND_LATE);
+            }
+        }
+
+        command.pending = true;
+        command.tries = (command.tries || 0) + 1;
+        command.sentAt = Date.now();
+        pendingSends[command.id] = command;
 
         socketService.emit(routeProvider.SEND_CUSTOM_ARMY, {
             start_village: command.origin.id,
@@ -253,13 +364,31 @@ define('two/commandQueue', [
             icon: 0,
             officers: command.officers,
             catapult_target: command.catapultTarget
+        }, function (data) {
+            if (data && (data.error || data.success === false)) {
+                failSend(command);
+            } else if (data) {
+                finishSend(command);
+            }
         });
 
-        pushSentCommand(command);
-        storeSentQueue();
+        command.ackTimer = setTimeout(function () {
+            if (!command.pending) {
+                return;
+            }
 
-        commandQueue.removeCommand(command, EVENT_CODES.COMMAND_SENT);
-        eventQueue.trigger(eventTypeProvider.COMMAND_QUEUE_SEND, command);
+            // without an answer, look in the outgoing list before sending again.
+            const village = modelDataService.getVillages()[command.origin.id];
+            const found = village && village.getCommandListModel && village.getCommandListModel().getOutgoingCommands(true).find(function (item) {
+                return item.targetVillageId === command.target.id && item.type === command.type;
+            });
+
+            if (found) {
+                finishSend(command);
+            } else {
+                failSend(command);
+            }
+        }, ACK_TIMEOUT);
     };
 
     commandQueue.expireCommand = function (command, eventCode) {
@@ -429,6 +558,14 @@ define('two/commandQueue', [
                     eventQueue.trigger(eventTypeProvider.COMMAND_QUEUE_REMOVE, command);
                     break;
                 }
+                case EVENT_CODES.COMMAND_FAILED: {
+                    eventQueue.trigger(eventTypeProvider.COMMAND_QUEUE_SEND_FAILED, command);
+                    break;
+                }
+                case EVENT_CODES.COMMAND_LATE: {
+                    eventQueue.trigger(eventTypeProvider.COMMAND_QUEUE_SEND_LATE, command);
+                    break;
+                }
             }
         } else {
             eventQueue.trigger(eventTypeProvider.COMMAND_QUEUE_REMOVE_ERROR, command);
@@ -458,6 +595,16 @@ define('two/commandQueue', [
 
     commandQueue.isRunning = function () {
         return running;
+    };
+
+    commandQueue.getLateness = function () {
+        return latenessLimit();
+    };
+
+    commandQueue.setLateness = function (value) {
+        const next = parseInt(value, 10);
+
+        Lockr.set(STORAGE_KEYS.LATENESS, next >= 0 && next <= 60000 ? next : DEFAULT_LATENESS);
     };
 
     commandQueue.getWaitingCommands = function () {

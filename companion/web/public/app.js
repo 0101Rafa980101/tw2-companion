@@ -1,7 +1,10 @@
 "use strict";
 // O código vem depois do #: nunca é enviado ao site. É a chave com que o computador e este telemóvel cifram tudo o que trocam.
 const HOME = "tw2-codigo", valid = v => /^[\w-]{40,60}$/.test(v || "");
-if (valid(location.hash.slice(1))) localStorage.setItem(HOME, location.hash.slice(1));
+if (valid(location.hash.slice(1))) {
+  localStorage.setItem(HOME, location.hash.slice(1));
+  history.replaceState(null, "", location.pathname + location.search);
+}
 const key = localStorage.getItem(HOME), $ = id => document.getElementById(id), EVERY = 3000, OLD = 25000;
 const APK = "/TW2-Companion.apk";
 const inApp = /TW2App/.test(navigator.userAgent), android = /Android/.test(navigator.userAgent);
@@ -105,7 +108,8 @@ function summary(w, l) {
     card(...l.modules.filter(m => allModules || m.on || m.paused).map(m => moduleRow(w, m)),
       el("button", { type: "button", className: "quiet", onclick: () => { allModules = !allModules; render(); } }, allModules ? "Mostrar só o que está ligado" : "Ligar mais partes"),
       el("button", { id: "stop", type: "button", disabled: busy || !!problem || !(w.running.length || w.paused), onclick: stopAll }, busy ? "Um momento…" : "Parar tudo")),
-    ...(state.notices.length ? [heading("Últimos avisos"), card(...state.notices.slice(0, 6).map(noticeRow))] : [])
+    ...(state.notices.length ? [heading("Últimos avisos"), card(...state.notices.slice(0, 6).map(noticeRow))] : []),
+    ...(l.logs && l.logs.length ? [heading("Registo das partes"), card(...l.logs.slice(0, 8).map(x => row("clock", "", [el("b", {}, x.module)], x.text)))] : [])
   ];
 }
 function attacksView(w, l) {
@@ -182,7 +186,7 @@ const TABS = [["resumo", "home", "Resumo", summary], ["ataques", "swords", "Ataq
 /** No navegador do Android: descarregar a app e, depois de instalada, abri-la já com o código. */
 function install() {
   return el("section", { className: "install" }, el("b", {}, "Instala a app"), el("p", { className: "muted small" }, "1. Descarrega e abre o ficheiro. Se o Android perguntar, permite instalar. 2. Volta aqui e carrega em Abrir na app."),
-    el("div", {}, el("a", { href: APK, download: "TW2-Companion.apk" }, "Descarregar"), el("a", { href: `intent://abrir?c=${key}#Intent;scheme=tw2companion;package=app.tw2companion;end` }, "Abrir na app")),
+    el("div", {}, el("a", { href: APK, download: "TW2-Companion.apk" }, "Descarregar"), el("a", { href: `intent://abrir#${key}#Intent;scheme=tw2companion;package=app.tw2companion;end` }, "Abrir na app")),
     el("button", { type: "button", className: "quiet", onclick: () => { localStorage.setItem("tw2-sem-app", "1"); render(); } }, "Prefiro usar no navegador"));
 }
 let tab = "resumo", chosen = 0, drawn = "";

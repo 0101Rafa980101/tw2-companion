@@ -124,8 +124,8 @@ async function main () {
         const vs2 = {1: {...village(1, 500, 500, home), getCommandListModel: () => list, getUnitInfo: () => ({getUnits: () => units(home)})}};
         if (!o.single) { vs2[2] = {...village(2, 501, 500, {}), getCommandListModel: () => ({getOutgoingCommands: () => []})}; vs2[3] = {...village(3, 510, 500, {}), getCommandListModel: () => ({getOutgoingCommands: () => []})}; }
         const known = () => arrivals.filter((a) => start + a.at > now && start + (a.from || 0) <= now).map((a) => ({targetId: a.to || 1, arrive: start + a.at})).sort((a, b) => a.arrive - b.arrive);
-        const socketService = {emit: (route, d) => {
-            if (route === 'SEND_CUSTOM_ARMY') { if (o.refuse) { return; } outs.push(d); for (const u in d.units) { home[u] -= d.units[u]; } const t = vs2[d.target_village]; commands.push({id: ++id, type: 'support', targetVillageId: d.target_village, units: d.units, startedAt: now, end: now + travel({x: 500, y: 500}, {x: t.getX(), y: t.getY()}, d.units)}); }
+        const socketService = {emit: (route, d, cb) => {
+            if (route === 'SEND_CUSTOM_ARMY') { if (o.refuse) { return; } outs.push(d); for (const u in d.units) { home[u] -= d.units[u]; } const t = vs2[d.target_village]; const command = {id: ++id, type: 'support', targetVillageId: d.target_village, units: d.units, startedAt: now, end: now + travel({x: 500, y: 500}, {x: t.getX(), y: t.getY()}, d.units)}; commands.push(command); if (cb) { cb({command_id: command.id}); } }
             if (route === 'COMMAND_CANCEL') { const c = commands.find((k) => k.id === d.command_id); if (now - c.startedAt > 600000) { throw Error('too late to cancel'); } c.returning = true; c.end = now + (now - c.startedAt); }
         }};
         const boot = () => { const M = load(['modules/safe_troops/src/settings.js', 'modules/safe_troops/src/core.js'], {'two/incomingAttacks': {init () {}, load () {}, getAll: known}}, {Date: {now: () => now}, modelDataService: model(vs2, {g: [1]}), socketService, setInterval: (f) => { ticks = f; }, clearInterval: () => { ticks = null; }}, store); const mod = M.out['two/safeTroops']; mod.init(); return mod; };
