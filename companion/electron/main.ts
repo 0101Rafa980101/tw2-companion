@@ -448,7 +448,7 @@ if (!app.requestSingleInstanceLock()) {
       return { version: (await checkUpdate())?.version ?? null, ok: onlineOk };
     });
     ipcMain.handle("update:install", event => (isOurs(event) ? installUpdate() : false));
-    setInterval(() => void fetchOnline().then(checkUpdate), 10 * 60000);
+    setInterval(() => void fetchOnline().then(checkUpdate), 30 * 1000);
 
     createTray();
     createWindow();
